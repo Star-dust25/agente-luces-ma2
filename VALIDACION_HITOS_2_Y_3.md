@@ -13,10 +13,10 @@ La voz sigue micrófono → PCM mono a 16 kHz → IPC → Whisper local → text
 | Zona | Comportamiento actual | Verificación pendiente |
 | --- | --- | --- |
 | Cabecera | Un indicador de conexión muestra **Conectado** tras autenticación Telnet, **Autenticando...** con socket abierto, **Conectando...**, **Reconectando...** o **Sin conexión**; en navegador muestra **Modo prueba**. A su lado están **Ajustes**, el icono con nombre accesible **Reconectar consola** y **Blackout**. | Comprobar transiciones con grandMA2 real. El icono consulta estado y configuración por IPC; no invoca directamente `ClienteTelnetMA2.conectar()`. La reconexión de red depende del cliente automático. |
-| Grupos y control rápido | Cada tarjeta muestra juntos punto de color, porcentaje y barra de intensidad: son tres señales visuales del estado local del grupo. La barra de control de selección tiene niveles rápidos, slider, colores rápidos y **Rueda**. El slider cambia la vista mientras se arrastra y confirma al soltar el puntero; con teclado confirma al soltar la tecla. Los botones rápidos envían el **preset configurado** a la selección; el HEX es una referencia visual. | Comparar con el showfile: el estado local puede no reflejar ejecución física. |
-| Escenas y orden | La barra **Escenas** contiene **Anterior**, **Siguiente**, campo **Escena**, **Ir** y **Detener**. **Orden de Iluminación** contiene el botón **?** de atajos, el campo de texto y **Hablar**. No hay etiquetas visibles `Control NLP` ni `Exec 1`; el executor se consulta en Ajustes o en la ayuda emergente de los controles. | Probar teclado, voz y cues en Electron. |
-| Actividad y avisos | **Actividad** conserva la bitácora; su entrada más reciente tiene un destello CSS de **600 ms** en ambos temas. Hay una sola cápsula flotante centrada abajo para avisos importantes, incluidos errores, advertencias y Blackout. Los envíos habituales se registran en Actividad sin aviso de éxito por cada orden. | Revisar apariencia, contraste y lectura de avisos en Electron. |
-| Color y tema | **Rueda** abre un panel mediante React Portal sobre `document.body`; presenta HEX/HSV, preset más cercano y diferencia **CIE76 (ΔE76)**. Arrastrar o cancelar solo cambia la vista previa; **Aplicar color** despacha el preset. **Ajustes** ofrece **Modo Cabina (Oscuro)** y **Modo Día (Gris Suave)**. | Inspeccionar panel, foco y contraste visualmente; el preset aproxima el color elegido y no garantiza equivalencia física. |
+| Grupos y control rápido | Cada tarjeta muestra porcentaje y barra de intensidad, además de un botón Power ampliado. La barra de control de selección tiene niveles rápidos, slider y nueve presets Pool 4 `4.1`–`4.9`; la rueda CIE76 se retiró por simplificación. El slider cambia la vista mientras se arrastra y confirma al soltar el puntero; con teclado confirma al soltar la tecla. | Comparar con el showfile: el estado local puede no reflejar ejecución física. |
+| Escenas y orden | La barra **Escenas** contiene **Anterior**, **Siguiente**, campo **Escena**, **Ir** y **Detener**, con badge **Activa/Detenida** y cue conocido. Enter en el campo ejecuta **Ir**. **Orden de Iluminación** contiene el botón **?** de atajos, el campo de texto y **Hablar**. | Probar teclado, voz y cues en Electron. |
+| Actividad y avisos | **Actividad** conserva la bitácora; la fila más reciente tiene un destello neutro de **600 ms** en ambos temas. Las filas exitosas son monocromáticas y las fallas usan un acento rojo sobrio. **Deshacer** está junto a **Todos** y **Liberar**; **Limpiar** permanece en Actividad. Los envíos habituales no generan avisos de éxito. | Revisar apariencia, contraste y lectura de avisos en Electron. |
+| Color y tema | RF-05 conserva los nueve presets configurables Pool 4 `4.1`–`4.9`. La rueda CIE76 no forma parte de la versión actual. **Ajustes** ofrece **Modo Cabina (Oscuro)** y **Modo Día (Gris Suave)**. | El preset es el valor enviado; HEX es solo referencia visual. |
 
 Al guardar **Ajustes**, el frontend aplica el catálogo nuevo al traductor y los grupos sin reiniciar. `src/main.ts` persiste la configuración; `ClienteTelnetMA2` reconecta cuando cambian host, puerto, usuario o contraseña. Los cambios de tema, catálogo y opción de voz se reflejan en caliente. No se ha probado visualmente esta secuencia en Electron.
 
@@ -28,7 +28,7 @@ El servicio informa `Cargando modelo de voz local (Whisper Tiny español)...`, `
 | --- | --- | --- |
 | `npm.cmd run build` | 22-11-2026: **APROBADO**, salida 0 | TypeScript del backend. |
 | `npm.cmd --prefix frontend run build` | 22-11-2026: primer intento **FALLIDO** por `Acceso denegado` al leer `vite.config.ts` dentro del sandbox; repetición autorizada **APROBADO**, salida 0, 43 módulos transformados | TypeScript y Vite; el fallo inicial fue de permisos del entorno, no de compilación del código. |
-| `npm.cmd test` | 22-11-2026: **APROBADO**, salida 0 | Ocho suites: constructor MA2, configuración, voz con ASR inyectado, Telnet simulado, seguridad, traductor, operaciones de cabina y rueda. |
+| `npm.cmd test` | 22-11-2026: **APROBADO**, salida 0 (registro histórico) | Ocho suites en esa revisión, incluida la suite de la rueda que fue retirada en una versión posterior. |
 | `git diff --check` | 22-11-2026: **APROBADO**, salida 0, sin errores de espacios | Diff documental. |
 | Revisión de usos nuevos de `any` | 22-11-2026: **APROBADO**, ninguno introducido | Solo se editaron archivos Markdown. |
 
@@ -65,9 +65,14 @@ También quedaron registrados, en esa fecha, el descarte de órdenes pendientes 
 | SEG-U1 | U | Seguridad frontend y operaciones: selección, **Todos**, Deshacer, rangos y payload inválido. | APROBADO | No acredita restauración física. |
 | SEG-I1 | I | Telnet simulado: órdenes pendientes fallan tras corte o cambio de destino. | APROBADO | Observar recuperación visible en Electron. |
 | SEG-F1 | F | Blackout con confirmación, deduplicación y Deshacer en showfile aislado. | PENDIENTE MANUAL | **Nunca ejecutar Blackout sobre una función activa.** |
-| RUEDA-U1 | U | `frontend/tests/ruedaColores.test.cjs`: coordenadas, CIE76, preset y posición. | APROBADO | Falta interacción real de puntero. |
-| RUEDA-V1 | V | React Portal, panel, redimensionamiento, foco, vista previa y ambos temas. | PENDIENTE MANUAL | La captura histórica del panel no fue concluyente. |
+| H4-10 | V | Prueba manual de la rueda cromática CIE76. | NO APLICA / RETIRADO | Rueda retirada por simplificación; RF-05 se conserva mediante los nueve presets Pool 4. |
 | ACEPTACIÓN | A | Aprobación del Club de Arte y Cultura. | PENDIENTE MANUAL | No hay acta ni prueba de campo cerrada. |
+
+## Verificación automática del bloque final — 06-12-2026
+
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites y 636 aserciones**. El benchmark secuencial de Telnet simulado sobre loopback midió **0,656 ms de p95 total local** (objetivo local `<100 ms`); no incluye Electron, grandMA2 real ni luminarias.
+
+La vista web compilada se comprobó en ambos temas a `1240×820`, `1024×720`, `992×660` y `794×528` (viewport CSS equivalente aproximado a 125 %): en cada caso `CLS = 0` y el documento tuvo `0 px` de desborde horizontal y vertical. Esta es una comprobación de navegador/viewport, no una prueba presencial de Electron ni de operación física. Se verificaron además cero usos de `any` en `src/` y `frontend/src/` y cero selectores de clase huérfanos en `frontend/src/styles.css`.
 
 ## Riesgos y cierre
 

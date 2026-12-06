@@ -2,6 +2,7 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import {
   Aperture,
   ArrowsInLineHorizontal,
+  ArrowUUpLeft,
   Crosshair,
   Eraser,
   LampPendant,
@@ -19,8 +20,12 @@ interface PropiedadesGrillaCanales {
   readonly grupos: Readonly<Record<string, InstantaneaGrupo>>;
   readonly gruposSeleccionados: readonly string[];
   readonly todosSeleccionados: boolean;
+  readonly confirmandoLiberar: boolean;
+  readonly cantidadDeshacer: number;
+  readonly etiquetaDeshacer: string | null;
   readonly alSeleccionarGrupos: (ids: readonly string[]) => void;
   readonly alAlternarGrupoRapido: (idGrupo: string, porcentaje: number) => void;
+  readonly alDeshacer: () => void;
   readonly alLiberarProgramador: () => void;
   readonly alAbrirMenuGrupo: (evento: ReactMouseEvent<HTMLElement>, idGrupo: string) => void;
 }
@@ -64,8 +69,12 @@ export function GrillaCanalesGrupo({
   grupos,
   gruposSeleccionados,
   todosSeleccionados,
+  confirmandoLiberar,
+  cantidadDeshacer,
+  etiquetaDeshacer,
   alSeleccionarGrupos,
   alAlternarGrupoRapido,
+  alDeshacer,
   alLiberarProgramador,
   alAbrirMenuGrupo,
 }: PropiedadesGrillaCanales) {
@@ -92,13 +101,34 @@ export function GrillaCanalesGrupo({
           </button>
           <button
             type="button"
-            className="btn-liberar-programador"
+            className="btn-deshacer-grupos"
+            disabled={cantidadDeshacer === 0}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={alDeshacer}
+            title={
+              etiquetaDeshacer === null
+                ? 'No hay cambios de grupos que deshacer'
+                : `Deshacer: ${etiquetaDeshacer}`
+            }
+          >
+            <ArrowUUpLeft size={12} weight="bold" aria-hidden="true" />
+            <span>Deshacer</span>
+            <span className="contador-deshacer">{cantidadDeshacer}</span>
+          </button>
+          <button
+            type="button"
+            className={`btn-liberar-programador${confirmandoLiberar ? ' confirmando' : ''}`}
+            aria-pressed={confirmandoLiberar}
             onMouseDown={(e) => e.preventDefault()}
             onClick={alLiberarProgramador}
-            title="Libera el programador en GrandMA2 (ClearAll) para que las escenas retomen el control"
+            title={
+              confirmandoLiberar
+                ? 'Pulsa otra vez dentro de 3,5 s para enviar ClearAll; Escape cancela'
+                : 'Pulsa para armar la liberación del programador durante 3,5 s'
+            }
           >
             <Eraser size={13} weight="duotone" aria-hidden="true" />
-            <span>Liberar</span>
+            <span>{confirmandoLiberar ? '¿Confirmar?' : 'Liberar'}</span>
           </button>
         </div>
       </div>
@@ -186,7 +216,7 @@ export function GrillaCanalesGrupo({
                   }}
                   onDoubleClick={(e) => e.stopPropagation()}
                 >
-                  <Power size={11} weight="bold" aria-hidden="true" />
+                  <Power size={17} weight="bold" aria-hidden="true" />
                 </button>
               </div>
 

@@ -11,9 +11,13 @@ require.extensions['.ts'] = (module, filename) => {
 };
 
 const { CATALOGO_GRUPOS } = require('../src/diccionario/TraductorLuces.ts');
-const { bloqueoDeSeguridadCompuesto } = require('../src/seguridadComandos.ts');
+const {
+  bloqueoDeSeguridadCompuesto,
+  validarNumeroCue,
+} = require('../src/seguridadComandos.ts');
 const {
   MAX_PASOS_DESHACER,
+  actualizarEstadoEscena,
   alternarSeleccionGrupo,
   capturarInstantaneaAfectados,
   construirComandoLiberarProgramador,
@@ -176,5 +180,47 @@ for (const id of Object.keys(gruposRestablecidos)) {
   assert.equal(gruposRestablecidos[id].colorPreset, null);
   assert.equal(gruposRestablecidos[id].nombre, estadoGruposInicial[id].nombre);
 }
+
+// 5. Estado visual de escenas y validación del destino Ir.
+const escenaInactiva = { estado: 'inactiva', cue: null };
+const comandoSiguiente = {
+  accion: 'siguiente',
+  grupo: '1',
+  executor: '1',
+  valor: '',
+  tipo: 'cue',
+};
+const escenaActiva = actualizarEstadoEscena(escenaInactiva, comandoSiguiente);
+assert.deepEqual(escenaActiva, { estado: 'activa', cue: null });
+
+const escenaCueConocido = actualizarEstadoEscena(escenaActiva, {
+  accion: 'ir_cue',
+  grupo: '1',
+  executor: '1',
+  valor: '2.5',
+  tipo: 'cue',
+});
+assert.deepEqual(escenaCueConocido, { estado: 'activa', cue: '2.5' });
+
+const escenaDetenida = actualizarEstadoEscena(escenaCueConocido, {
+  accion: 'detener',
+  grupo: '1',
+  executor: '1',
+  valor: '',
+  tipo: 'cue',
+});
+assert.deepEqual(escenaDetenida, { estado: 'detenida', cue: '2.5' });
+
+const escenaReiniciada = actualizarEstadoEscena(escenaDetenida, {
+  accion: 'anterior',
+  grupo: '1',
+  executor: '1',
+  valor: '',
+  tipo: 'cue',
+});
+assert.deepEqual(escenaReiniciada, { estado: 'activa', cue: null });
+assert.equal(validarNumeroCue('3.25'), null);
+assert.match(validarNumeroCue('0'), /mayor a 0/);
+assert.match(validarNumeroCue('3; Off 1'), /no es válido/);
 
 console.log('Todas las pruebas de operaciones de cabina pasaron exitosamente.');

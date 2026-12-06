@@ -1,10 +1,7 @@
 import { useState } from 'react';
-import type { CSSProperties, RefObject } from 'react';
-import { Palette } from '@phosphor-icons/react';
+import type { CSSProperties } from 'react';
 import type { DefinicionColorMA2 } from '../diccionario/TraductorLuces';
 import type { InstantaneaGrupo, ResumenSeleccionGrupos } from '../servicios/operacionesCabina';
-import type { TemaInterfaz } from '../tipos/ipc';
-import { RuedaColores } from './RuedaColores';
 
 const NIVELES_RAPIDOS = [0, 25, 50, 75, 100] as const;
 
@@ -32,16 +29,10 @@ interface PropiedadesPanelControlSeleccion {
   readonly valorSlider: number;
   readonly catalogoColores: readonly DefinicionColorMA2[];
   readonly colorActivoSeleccion: InfoColorSeleccion;
-  readonly ruedaAbierta: boolean;
-  readonly botonRuedaRef: RefObject<HTMLButtonElement | null>;
-  readonly tema: TemaInterfaz;
-  readonly ruedaDisponible: boolean;
-  readonly motivoRuedaNoDisponible: string;
   readonly alCambiarValorSlider: (valor: number) => void;
   readonly alConfirmarValorSlider: (valor: number) => void;
   readonly alAplicarIntensidadRapida: (porcentaje: number) => void;
   readonly alAplicarColor: (color: DefinicionColorMA2) => Promise<boolean>;
-  readonly alAlternarRueda: (abierta: boolean | ((prev: boolean) => boolean)) => void;
 }
 
 export function PanelControlSeleccion({
@@ -51,16 +42,10 @@ export function PanelControlSeleccion({
   valorSlider,
   catalogoColores,
   colorActivoSeleccion,
-  ruedaAbierta,
-  botonRuedaRef,
-  tema,
-  ruedaDisponible,
-  motivoRuedaNoDisponible,
   alCambiarValorSlider,
   alConfirmarValorSlider,
   alAplicarIntensidadRapida,
   alAplicarColor,
-  alAlternarRueda,
 }: PropiedadesPanelControlSeleccion) {
   const [arrastrandoSlider, setArrastrandoSlider] = useState<boolean>(false);
 
@@ -215,67 +200,22 @@ export function PanelControlSeleccion({
             <span className="lectura-secundaria">Pool 4</span>
           </div>
 
-          <div className="paleta-presets-fila">
-            <div className="paleta-presets" role="group" aria-label="Colores RF-05">
-              {catalogoColores.map((color) => {
-                const colorActivo = colorActivoSeleccion.preset === color.preset;
-                return (
-                  <button
-                    key={color.id}
-                    type="button"
-                    className={`swatch-preset${colorActivo ? ' activo' : ''}`}
-                    style={{ '--color-swatch': color.hex } as CSSProperties}
-                    title={`${color.nombre} (${color.preset})`}
-                    aria-label={`Aplicar ${color.nombre} a ${resumenSeleccion.titulo}`}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => void alAplicarColor(color)}
-                  />
-                );
-              })}
-            </div>
-
-            <div className="rueda-anclaje">
-              <button
-                ref={botonRuedaRef}
-                type="button"
-                className={`btn-rueda-color${ruedaAbierta ? ' activo' : ''}`}
-                aria-expanded={ruedaAbierta}
-                aria-haspopup="dialog"
-                aria-controls={ruedaAbierta ? 'rueda-colores-panel' : undefined}
-                aria-label="Abrir selector circular de colores"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => alAlternarRueda((abierta) => !abierta)}
-              >
-                <Palette size={14} weight="duotone" aria-hidden="true" />
-                <span
-                  className="btn-rueda-muestra"
-                  style={
-                    colorActivoSeleccion.hex !== null
-                      ? { background: colorActivoSeleccion.hex }
-                      : undefined
-                  }
-                  aria-hidden="true"
+          <div className="paleta-presets" role="group" aria-label="Presets de color Pool 4">
+            {catalogoColores.map((color) => {
+              const colorActivo = colorActivoSeleccion.preset === color.preset;
+              return (
+                <button
+                  key={color.id}
+                  type="button"
+                  className={`swatch-preset${colorActivo ? ' activo' : ''}`}
+                  style={{ '--color-swatch': color.hex } as CSSProperties}
+                  title={`${color.nombre} (${color.preset})`}
+                  aria-label={`Aplicar ${color.nombre} a ${resumenSeleccion.titulo}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => void alAplicarColor(color)}
                 />
-                <span>Rueda</span>
-              </button>
-
-              {ruedaAbierta && (
-                <RuedaColores
-                  ancla={botonRuedaRef.current}
-                  tema={tema}
-                  colores={catalogoColores}
-                  colorInicial={colorActivoSeleccion.hex}
-                  gruposDestino={resumenSeleccion.titulo}
-                  disponible={ruedaDisponible}
-                  motivoNoDisponible={motivoRuedaNoDisponible}
-                  alAplicar={alAplicarColor}
-                  alCerrar={(motivo) => {
-                    alAlternarRueda(false);
-                    if (motivo !== 'fuera') botonRuedaRef.current?.focus();
-                  }}
-                />
-              )}
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

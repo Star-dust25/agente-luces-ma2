@@ -141,3 +141,19 @@ Al re-empaquetar los últimos ajustes visuales (cabecera limpia sin texto redund
 
 - `npm run dist:win` completó sin advertencia de `"author"` la generación de `release/win-unpacked` (verificado nuevamente con `\win32\x64` único en `app.asar.unpacked`) y del paquete comprimido `release/agente-luces-ma2-1.0.0-x64.nsis.7z` (`173267972 bytes`).
 - Al intentar generar el desinstalador mediante el stub NSIS temporal sin firma digital (`NsisTarget.computeScriptAndSignUninstaller`), **Windows 11 Smart App Control** (`HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy`, `VerifiedAndReputablePolicyState = 1`) bloqueó la ejecución del stub (`Error: spawn UNKNOWN`). El instalador `.exe` definitivo sobre este último commit puede generarse sin cambios de código ejecutando `npm run dist:win` con certificado de firma de código o en un entorno Windows / runner CI sin Smart App Control en modo estricto.
+
+## Regeneración tras el pulido final — 2026-12-06
+
+Se regeneró el instalador después de retirar el modal de Liberar y la rueda CIE76, reubicar Deshacer, ajustar el layout compacto y añadir el estado visual persistente de Escenas. `npm.cmd run dist:win` finalizó con código `0`; la salida no presentó advertencia de `author`. electron-builder informó el icono predeterminado y que la firma se omitió por falta de certificado.
+
+| Dato | Resultado |
+| --- | --- |
+| Ruta | `release/ClauCode-Lights-1.0.0-x64.exe` |
+| Tamaño exacto | **173832903 bytes** |
+| Tamaño | **165.779975 MiB** (1 MiB = 1048576 bytes) |
+| SHA-256 | `5AE7E3C0188162D874A9DF823A054DA569169FA440192AFB0DB4C4A3D86334C5` |
+| Plataformas nativas en `app.asar.unpacked` | Únicamente `win32/x64`; contiene los cinco binarios ONNX x64 documentados arriba. |
+
+La verificación automatizada final compiló frontend y backend, pasó **7/7 suites y 636 aserciones** con `npm.cmd test`, y pasó `npm.cmd run test:latencia`. El p95 total del procesamiento/recepción local simulada fue **0.656 ms**; no mide Electron/IPC, una consola grandMA2 real ni luminarias. La vista web compilada tuvo `CLS = 0` y `0 px` de desborde en ambos temas para `1240×820`, `1024×720`, `992×660` y `794×528` (viewport CSS equivalente aproximado a escalado 125 %). No se presenta esto como prueba manual de Electron. Se comprobaron también cero usos de `any` y cero clases CSS huérfanas.
+
+H4-10 queda **NO APLICA / RETIRADO POR SIMPLIFICACIÓN**; RF-05 conserva los nueve presets Pool 4 `4.1`–`4.9`. H4-08, H4-09, H4-11, H4-13–H4-15, el Anexo C y la firma/aceptación del Club siguen pendientes de evidencia manual.

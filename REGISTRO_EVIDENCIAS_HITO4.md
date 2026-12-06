@@ -19,7 +19,7 @@ Version del instalador: 1.0.0
 | Comprobacion | Estado | Evidencia / nota |
 | --- | --- | --- |
 | Rama correcta | APROBADO | `feature/ui-y-diccionario`. |
-| Instalador generado | APROBADO | `release/ClauCode-Lights-1.0.0-x64.exe`, 232763774 bytes; SHA-256 `EA0C55231363C35DC1489019EDA2B20131235AD098556D19EF685A10E582464D`. |
+| Instalador generado | APROBADO | Generación final 2026-12-06: `release/ClauCode-Lights-1.0.0-x64.exe`, 173832903 bytes; SHA-256 `5AE7E3C0188162D874A9DF823A054DA569169FA440192AFB0DB4C4A3D86334C5`. |
 | Recursos esenciales y ONNX | APROBADO | Inspeccion del ASAR y binarios nativos documentada en `VALIDACION_EMPAQUETADO_RNF08.md`. |
 | Perfil Telnet de ensayo | PENDIENTE MANUAL | La plantilla local contiene `127.0.0.1:30000` y credenciales configuradas. No hay showfile de ensayo autorizado ni salidas aisladas confirmadas. Se encontro `gma2onpc` escuchando en `0.0.0.0:30000`; el usuario confirmo que era seguro cerrar onPC, lo cerro normalmente y una segunda consulta confirmo que no hay listener en el puerto. No se abrio conexion; no se registran valores secretos. Mantener onPC cerrado durante H4-01b. |
 | Aceptacion del Club y Anexo C | PENDIENTE MANUAL | No se recibio evidencia de validacion ni entrega formal. |
@@ -40,7 +40,7 @@ Version del instalador: 1.0.0
 | H4-07 | Enviar comandos escritos | PENDIENTE MANUAL/PARCIAL | Con grandMA2 cerrado se verificó que `frontales al 50 por ciento` muestra vista previa válida y una frase inválida muestra rechazo. Evidencias: `H4-07_Orden_Valida.png`, `H4-07_Orden_Invalida.png`. No se pulsó Enter/Ejecutar ni se envió Telnet; falta el envío real. |
 | H4-08 | Probar botones rapidos e intensidad | PENDIENTE MANUAL | |
 | H4-09 | Seleccionar grupos y presets | PENDIENTE MANUAL | |
-| H4-10 | Probar rueda cromatica CIE76 | PENDIENTE MANUAL | |
+| H4-10 | Probar rueda cromatica CIE76 | NO APLICA / RETIRADO | Rueda retirada por simplificacion. RF-05 permanece cubierto funcionalmente por los nueve presets Pool 4 `4.1`–`4.9`; no se presenta como prueba presencial ejecutada. |
 | H4-11 | Probar escenas/cues con executor de ensayo | PENDIENTE MANUAL | |
 | H4-12 | Verificar persistencia de Ajustes | APROBADO | Solo se evaluó persistencia visual del tema. Modo Día persistió después de cerrar y reiniciar ClauCode; sin errores. Evidencia: `H4-12_Persistencia_Tema.png`. No se modificaron campos operativos ni se enviaron controles. |
 | H4-13 | Probar Deshacer | PENDIENTE MANUAL | |
@@ -48,6 +48,10 @@ Version del instalador: 1.0.0
 | H4-15 | Medir latencia real con grandMA2 onPC, si es posible | PENDIENTE MANUAL | |
 
 Para cada caso registrar: fecha/hora local, version instalada, perfil utilizado sin secretos, pasos, resultado esperado/observado, estado final y nombres de capturas/logs. Adjuntar evidencia de Electron y onPC cuando aplique. Una entrega positiva al socket no demuestra ejecucion fisica.
+
+### Cambios de producto posteriores a las evidencias presenciales
+
+La doble confirmacion de **Liberar** (3,5 s), el traslado de **Deshacer**, los cambios visuales de Actividad, los presets sin rueda y el badge **Activa/Detenida** de Escenas son cambios de codigo; no cambian retroactivamente los resultados de H4-08, H4-09, H4-11 ni H4-13–H4-15. Esos casos siguen **PENDIENTE MANUAL**. H4-10 es **NO APLICA / RETIRADO POR SIMPLIFICACION**; RF-05 sigue atendido por los nueve presets Pool 4. No hay evidencia de Anexo C ni firma de aceptación del Club.
 
 ## Diagnostico no destructivo de H4-03
 
@@ -64,6 +68,20 @@ Para cada caso registrar: fecha/hora local, version instalada, perfil utilizado 
 ### Causa probable
 
 El encoder q8 cacheado es invalido para el ONNX Runtime instalado o esta incompleto/corrupto. No es un fallo confirmado del codigo de captura de voz ni del decoder. La ruta coincide con la utilizada por el ejecutable y el cache no contiene el encoder valido.
+
+## Verificación automatizada del pulido final — 2026-12-06
+
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test`, `npm.cmd run test:latencia` y `npm.cmd run dist:win` finalizaron con código 0. El conjunto ordinario pasó **7/7 suites y 636 aserciones**; el p95 total local de loopback fue **0.656 ms**. Es una medición local simulada, no latencia real hacia onPC o luminarias.
+
+La vista web compilada tuvo `CLS = 0` y `0 px` de desborde horizontal/vertical en Modo Cabina y Día a `1240×820`, `1024×720`, `992×660` y `794×528` (equivalencia CSS aproximada a 125 %). No es una prueba presencial de Electron. Se comprobaron cero usos de `any` y cero clases CSS huérfanas. La generación final no mostró advertencia de `author`; `app.asar.unpacked` contiene únicamente los binarios nativos `win32/x64`.
+
+| Artefacto final | Resultado |
+| --- | --- |
+| Ruta | `release/ClauCode-Lights-1.0.0-x64.exe` |
+| Tamaño | **173832903 bytes (165.779975 MiB)** |
+| SHA-256 | `5AE7E3C0188162D874A9DF823A054DA569169FA440192AFB0DB4C4A3D86334C5` |
+
+H4-10 permanece **NO APLICA / RETIRADO POR SIMPLIFICACIÓN**; RF-05 sigue cubierto por los nueve presets Pool 4. H4-08, H4-09, H4-11, H4-13–H4-15, Anexo C y aceptación del Club no se declaran realizados y continúan pendientes de evidencia manual.
 
 ### Correccion propuesta, sin aplicar
 

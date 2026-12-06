@@ -9,7 +9,6 @@ import {
 } from './componentes/ColumnaDerechaConsola';
 import { GrillaCanalesGrupo } from './componentes/GrillaCanalesGrupo';
 import { ModalAjustes } from './componentes/ModalAjustes';
-import { ModalConfirmarLiberar } from './componentes/ModalConfirmarLiberar';
 import { PanelControlSeleccion } from './componentes/PanelControlSeleccion';
 import {
   CATALOGO_COLORES,
@@ -24,6 +23,7 @@ import {
 } from './seguridadComandos';
 import { GrabadoraVozCabina } from './servicios/capturaAudio';
 import {
+  actualizarEstadoEscena,
   capturarInstantaneaAfectados,
   construirComandoLiberarProgramador,
   construirComandoSeleccionGrupos,
@@ -35,6 +35,7 @@ import {
   formatearResumenSeleccion,
   registrarPasoDeshacer,
   restablecerEstadoManualGrupos,
+  type EstadoEscenaCabina,
   type InstantaneaGrupo,
   type PasoDeshacer,
 } from './servicios/operacionesCabina';
@@ -214,8 +215,11 @@ export default function App() {
     CONFIGURACION_POR_DEFECTO_UI
   );
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState<boolean>(false);
-  const [modalLiberarAbierto, setModalLiberarAbierto] = useState<boolean>(false);
-  const [ruedaAbierta, setRuedaAbierta] = useState<boolean>(false);
+  const [confirmandoLiberar, setConfirmandoLiberar] = useState<boolean>(false);
+  const [estadoEscena, setEstadoEscena] = useState<EstadoEscenaCabina>({
+    estado: 'inactiva',
+    cue: null,
+  });
   const [guardandoAjustes, setGuardandoAjustes] = useState<boolean>(false);
 
   const [orden, setOrden] = useState<string>('');
@@ -264,8 +268,8 @@ export default function App() {
   const restanteAvisoMsRef = useRef<number>(0);
   const inicioTimerAvisoRef = useRef<number>(0);
   const timerBlackoutRef = useRef<number | null>(null);
+  const timerLiberarRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const botonRuedaRef = useRef<HTMLButtonElement | null>(null);
   const atajosRef = useRef<HTMLDivElement | null>(null);
   const ultimoSliderConfirmadoRef = useRef<{ clave: string; valor: number; instante: number } | null>(null);
   const enviandoRef = useRef(false);
@@ -527,12 +531,34 @@ export default function App() {
   }, [atajosAbiertos]);
 
   useEffect(() => {
+    if (!confirmandoLiberar) {
+      return undefined;
+    }
+
+    const cancelarConEscape = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') {
+        if (timerLiberarRef.current !== null) {
+          window.clearTimeout(timerLiberarRef.current);
+          timerLiberarRef.current = null;
+        }
+        setConfirmandoLiberar(false);
+      }
+    };
+
+    window.addEventListener('keydown', cancelarConEscape);
+    return () => window.removeEventListener('keydown', cancelarConEscape);
+  }, [confirmandoLiberar]);
+
+  useEffect(() => {
     return () => {
       if (timerAvisoRef.current !== null) {
         window.clearTimeout(timerAvisoRef.current);
       }
       if (timerBlackoutRef.current !== null) {
         window.clearTimeout(timerBlackoutRef.current);
+      }
+      if (timerLiberarRef.current !== null) {
+        window.clearTimeout(timerLiberarRef.current);
       }
       void grabadoraRef.current?.cancelar();
     };
@@ -541,6 +567,7 @@ export default function App() {
   const actualizarEstadoGrupoLocal = useCallback(
     (payload: ComandoLuces, color?: DefinicionColorMA2) => {
       if (payload.tipo === 'cue') {
+        setEstadoEscena((actual) => actualizarEstadoEscena(actual, payload));
         return;
       }
 
@@ -932,7 +959,7 @@ export default function App() {
   // Atajos globales de teclado + Alt+Espacio Push-to-Talk
   useEffect(() => {
     const manejarAtajosGlobales = (evento: KeyboardEvent) => {
-      if (modalAjustesAbierto || modalLiberarAbierto) {
+      if (modalAjustesAbierto) {
         return;
       }
 
@@ -994,7 +1021,6 @@ export default function App() {
     detenerYTranscribirVoz,
     iniciarGrabacionVoz,
     modalAjustesAbierto,
-    modalLiberarAbierto,
     seleccionarGrupos,
   ]);
 
@@ -1027,6 +1053,27 @@ export default function App() {
       registrarDeshacer: false,
     });
   }, [despacharLoteComandos]);
+
+  const manejarLiberarProgramador = useCallback(() => {
+    if (!confirmandoLiberar) {
+      setConfirmandoLiberar(true);
+      if (timerLiberarRef.current !== null) {
+        window.clearTimeout(timerLiberarRef.current);
+      }
+      timerLiberarRef.current = window.setTimeout(() => {
+        timerLiberarRef.current = null;
+        setConfirmandoLiberar(false);
+      }, 3500);
+      return;
+    }
+
+    if (timerLiberarRef.current !== null) {
+      window.clearTimeout(timerLiberarRef.current);
+      timerLiberarRef.current = null;
+    }
+    setConfirmandoLiberar(false);
+    void ejecutarLiberarProgramador();
+  }, [confirmandoLiberar, ejecutarLiberarProgramador]);
 
   const aplicarIntensidadSeleccion = useCallback(
     async (porcentaje: number) => {
@@ -1327,7 +1374,11 @@ export default function App() {
             todosSeleccionados={todosSeleccionados}
             alSeleccionarGrupos={seleccionarGrupos}
             alAlternarGrupoRapido={(id, pct) => void accionRapidaGrupo(id, pct)}
-            alLiberarProgramador={() => setModalLiberarAbierto(true)}
+            confirmandoLiberar={confirmandoLiberar}
+            cantidadDeshacer={pilaDeshacer.length}
+            etiquetaDeshacer={pilaDeshacer[0]?.etiqueta ?? null}
+            alDeshacer={() => void ejecutarDeshacer()}
+            alLiberarProgramador={manejarLiberarProgramador}
             alAbrirMenuGrupo={abrirMenuGrupo}
           />
 
@@ -1338,19 +1389,10 @@ export default function App() {
             valorSlider={valorSlider}
             catalogoColores={catalogoColoresActual}
             colorActivoSeleccion={colorActivoSeleccion}
-            ruedaAbierta={ruedaAbierta}
-            botonRuedaRef={botonRuedaRef}
-            tema={configuracion.interfaz.tema}
-            ruedaDisponible={
-              gruposSeleccionados.length > 0 &&
-              (estadoConexion === 'AUTENTICADO' || estadoConexion === 'SIN_PUENTE_WEB')
-            }
-            motivoRuedaNoDisponible="Conecta y autentica MA2 para aplicar el preset."
             alCambiarValorSlider={setValorSlider}
             alConfirmarValorSlider={confirmarValorSlider}
             alAplicarIntensidadRapida={(pct) => void aplicarIntensidadSeleccion(pct)}
             alAplicarColor={aplicarColorSeleccion}
-            alAlternarRueda={setRuedaAbierta}
           />
 
           <BarraComandosConsola
@@ -1384,11 +1426,10 @@ export default function App() {
         <ColumnaDerechaConsola
           executorPorDefecto={configuracion.executorPorDefecto}
           cueNumeroInput={cueNumeroInput}
+          estadoEscena={estadoEscena}
           logs={logs}
-          etiquetaDeshacer={pilaDeshacer.length > 0 ? pilaDeshacer[0].etiqueta : null}
           alCambiarCueNumero={setCueNumeroInput}
           alEjecutarAccionCue={(accion) => void ejecutarAccionCue(accion)}
-          alDeshacer={() => void ejecutarDeshacer()}
           alLimpiarLogs={() => setLogs([])}
           alAbrirMenuLog={abrirMenuLog}
         />
@@ -1401,17 +1442,6 @@ export default function App() {
           guardando={guardandoAjustes}
           alCerrar={() => setModalAjustesAbierto(false)}
           alGuardar={guardarAjustesSistema}
-        />
-      )}
-
-      {/* Modal de confirmación obligatoria antes de enviar ClearAll */}
-      {modalLiberarAbierto && (
-        <ModalConfirmarLiberar
-          alCancelar={() => setModalLiberarAbierto(false)}
-          alConfirmar={() => {
-            setModalLiberarAbierto(false);
-            void ejecutarLiberarProgramador();
-          }}
         />
       )}
 

@@ -1,7 +1,6 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import {
   ArrowElbowDownLeft,
-  ArrowUUpLeft,
   Broom,
   DotsThreeVertical,
   Play,
@@ -10,6 +9,7 @@ import {
   Stop,
 } from '@phosphor-icons/react';
 import type { ComandoLuces } from '../tipos/ipc';
+import type { EstadoEscenaCabina } from '../servicios/operacionesCabina';
 
 export type NivelLogCabina = 'info' | 'exito' | 'advertencia' | 'error';
 
@@ -27,11 +27,10 @@ export interface RegistroLogCabina {
 interface PropiedadesColumnaDerecha {
   readonly executorPorDefecto: number;
   readonly cueNumeroInput: string;
+  readonly estadoEscena: EstadoEscenaCabina;
   readonly logs: readonly RegistroLogCabina[];
-  readonly etiquetaDeshacer: string | null;
   readonly alCambiarCueNumero: (valor: string) => void;
   readonly alEjecutarAccionCue: (accion: 'siguiente' | 'anterior' | 'ir_cue' | 'detener') => void;
-  readonly alDeshacer: () => void;
   readonly alLimpiarLogs: () => void;
   readonly alAbrirMenuLog: (evento: ReactMouseEvent<HTMLElement>, idLog: string) => void;
 }
@@ -39,11 +38,10 @@ interface PropiedadesColumnaDerecha {
 export function ColumnaDerechaConsola({
   executorPorDefecto,
   cueNumeroInput,
+  estadoEscena,
   logs,
-  etiquetaDeshacer,
   alCambiarCueNumero,
   alEjecutarAccionCue,
-  alDeshacer,
   alLimpiarLogs,
   alAbrirMenuLog,
 }: PropiedadesColumnaDerecha) {
@@ -57,6 +55,22 @@ export function ColumnaDerechaConsola({
               ESCENAS
             </span>
             <span className="etiqueta-executor">Exec {executorPorDefecto}</span>
+            <span
+              className={`estado-escena estado-escena-${estadoEscena.estado}`}
+              role="status"
+              aria-live="polite"
+              title={
+                estadoEscena.cue === null
+                  ? `Escenas ${estadoEscena.estado}`
+                  : `Escenas ${estadoEscena.estado} · Cue ${estadoEscena.cue}`
+              }
+            >
+              {estadoEscena.estado === 'inactiva'
+                ? 'Inactiva'
+                : estadoEscena.estado === 'detenida'
+                  ? 'Detenida'
+                  : `Activa${estadoEscena.cue === null ? '' : ` · Cue ${estadoEscena.cue}`}`}
+            </span>
           </div>
 
           <div className="salto-escena">
@@ -105,18 +119,18 @@ export function ColumnaDerechaConsola({
 
           <button
             type="button"
-            className="btn-primario btn-transporte-principal"
+            className={`btn-primario btn-transporte-principal${estadoEscena.estado === 'detenida' ? ' transporte-reiniciar' : ''}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => alEjecutarAccionCue('siguiente')}
-            title={`Siguiente escena (Executor ${executorPorDefecto})`}
+            title={`${estadoEscena.estado === 'detenida' ? 'Iniciar' : 'Siguiente'} escena (Executor ${executorPorDefecto})`}
           >
             <Play size={13} weight="fill" aria-hidden="true" />
-            <span>Siguiente</span>
+            <span>{estadoEscena.estado === 'detenida' ? 'Iniciar' : 'Siguiente'}</span>
           </button>
 
           <button
             type="button"
-            className="btn-transporte btn-detener-escena"
+            className={`btn-transporte btn-detener-escena${estadoEscena.estado === 'detenida' ? ' activo' : ''}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => alEjecutarAccionCue('detener')}
             title={`Detener secuencia (Executor ${executorPorDefecto})`}
@@ -136,18 +150,6 @@ export function ColumnaDerechaConsola({
           </div>
 
           <div className="acciones-actividad">
-            {etiquetaDeshacer !== null && (
-              <button
-                type="button"
-                className="btn-accion-bitacora"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={alDeshacer}
-                title={`Deshacer: ${etiquetaDeshacer}`}
-              >
-                <ArrowUUpLeft size={12} weight="bold" aria-hidden="true" />
-                <span>Deshacer</span>
-              </button>
-            )}
             {logs.length > 0 && (
               <button
                 type="button"
@@ -183,7 +185,6 @@ export function ColumnaDerechaConsola({
                   title={tooltipFila}
                   onContextMenu={(e) => alAbrirMenuLog(e, log.id)}
                 >
-                  <span className="item-punto" aria-hidden="true" />
                   <div className="item-cuerpo">
                     <div className="item-fila-principal">
                       <span className="item-titulo">{log.titulo}</span>

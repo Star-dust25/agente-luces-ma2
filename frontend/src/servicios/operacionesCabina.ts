@@ -1,4 +1,5 @@
 import type { DefinicionGrupoMA2 } from '../diccionario/TraductorLuces';
+import { validarNumeroCue } from '../seguridadComandos';
 import type { ComandoLuces } from '../tipos/ipc';
 
 export const MAX_PASOS_DESHACER = 20;
@@ -31,6 +32,42 @@ export interface PasoDeshacer {
 export interface ResumenSeleccionGrupos {
   readonly badge: string;
   readonly titulo: string;
+}
+
+export type EstadoVisualEscena = 'inactiva' | 'activa' | 'detenida';
+
+export interface EstadoEscenaCabina {
+  readonly estado: EstadoVisualEscena;
+  readonly cue: string | null;
+}
+
+/**
+ * Actualiza el estado visual de Escenas después de entregar una orden de cue.
+ */
+export function actualizarEstadoEscena(
+  estadoActual: EstadoEscenaCabina,
+  comando: ComandoLuces
+): EstadoEscenaCabina {
+  if (comando.tipo !== 'cue') {
+    return estadoActual;
+  }
+
+  if (comando.accion === 'detener') {
+    return { ...estadoActual, estado: 'detenida' };
+  }
+
+  if (comando.accion === 'ir_cue') {
+    const numeroCue = comando.valor.trim();
+    return validarNumeroCue(numeroCue) === null
+      ? { estado: 'activa', cue: numeroCue }
+      : estadoActual;
+  }
+
+  if (comando.accion === 'siguiente' || comando.accion === 'anterior') {
+    return { estado: 'activa', cue: null };
+  }
+
+  return estadoActual;
 }
 
 /**
