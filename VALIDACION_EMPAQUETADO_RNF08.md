@@ -134,3 +134,10 @@ Tras integrar las teclas hardware de `GRUPOS` (`@phosphor-icons/react` `^2.1.10`
 - **Tamaño exacto:** **173826635 bytes** (**165.773997 MiB**; reducción de **56.206003 MiB / 25.3203 %** frente a la referencia histórica de `221.98 MiB`)
 - **SHA-256:** `1110790ECDBD9DA8E4DDCE6355EA692FD8003F3B1C119E4038EFB80A3F7E6E4A`
 - **Binarios nativos desempaquetados (`release/win-unpacked/resources/app.asar.unpacked/node_modules/onnxruntime-node/bin/napi-v6`):** directorio único `\win32\x64` con los cinco binarios esperados (`DirectML.dll` 18527584 bytes, `dxcompiler.dll` 17986360 bytes, `dxil.dll` 1508664 bytes, `onnxruntime.dll` 28754232 bytes y `onnxruntime_binding.node` 298848 bytes), sin presencia de `darwin`, `linux` ni `win32/arm64`. La instalación y ejecución del `.exe` en un equipo limpio permanecen pendientes de verificación manual.
+
+### Revalidación tras unificación hardware de UI — 2026-12-06 (segundo pase)
+
+Al re-empaquetar los últimos ajustes visuales (cabecera limpia sin texto redundante, modal de confirmación obligatoria en **Liberar** y unificación hardware de `PanelControlSeleccion`, `BarraComandosConsola` y `ColumnaDerechaConsola` con iconos `duotone` locales de `@phosphor-icons/react`):
+
+- `npm run dist:win` completó sin advertencia de `"author"` la generación de `release/win-unpacked` (verificado nuevamente con `\win32\x64` único en `app.asar.unpacked`) y del paquete comprimido `release/agente-luces-ma2-1.0.0-x64.nsis.7z` (`173267972 bytes`).
+- Al intentar generar el desinstalador mediante el stub NSIS temporal sin firma digital (`NsisTarget.computeScriptAndSignUninstaller`), **Windows 11 Smart App Control** (`HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy`, `VerifiedAndReputablePolicyState = 1`) bloqueó la ejecución del stub (`Error: spawn UNKNOWN`). El instalador `.exe` definitivo sobre este último commit puede generarse sin cambios de código ejecutando `npm run dist:win` con certificado de firma de código o en un entorno Windows / runner CI sin Smart App Control en modo estricto.

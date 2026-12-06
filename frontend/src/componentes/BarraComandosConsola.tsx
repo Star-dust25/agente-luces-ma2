@@ -1,4 +1,5 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
+import { ArrowElbowDownLeft, Microphone, X } from '@phosphor-icons/react';
 import type { ResultadoInterpretacion } from '../diccionario/TraductorLuces';
 
 export type EstadoVozCabina = 'inactivo' | 'escuchando' | 'transcribiendo';
@@ -77,7 +78,7 @@ export function BarraComandosConsola({
         )}
       </div>
 
-      {/* Command Bar Spotlight / Raycast (~48px fijo, cero saltos) */}
+      {/* Bahía de comandos hardware (~48px fijo, cero saltos) */}
       <div className={`barra-comando${estadoVoz === 'escuchando' ? ' grabando' : ''}`}>
         <button
           type="button"
@@ -89,22 +90,7 @@ export function BarraComandosConsola({
           disabled={estadoVoz === 'transcribiendo'}
           title="Mantén presionado o usa Alt+Espacio para dictar"
         >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="icono-mic"
-            aria-hidden="true"
-          >
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-            <line x1="12" x2="12" y1="19" y2="22" />
-          </svg>
+          <Microphone size={14} weight="duotone" className="icono-mic" aria-hidden="true" />
           <span>
             {estadoVoz === 'escuchando'
               ? 'Escuchando...'
@@ -142,7 +128,7 @@ export function BarraComandosConsola({
             aria-label="Limpiar orden"
             title="Limpiar orden (Esc)"
           >
-            ×
+            <X size={13} weight="bold" aria-hidden="true" />
           </button>
         )}
 
@@ -152,7 +138,8 @@ export function BarraComandosConsola({
           onClick={alEjecutarOrden}
           disabled={!tieneTexto || enviandoTexto}
         >
-          {enviandoTexto ? 'Enviando...' : 'Ejecutar'}
+          <ArrowElbowDownLeft size={13} weight="bold" aria-hidden="true" />
+          <span>{enviandoTexto ? 'Enviando...' : 'Ejecutar'}</span>
         </button>
 
         {estadoVoz === 'transcribiendo' && (

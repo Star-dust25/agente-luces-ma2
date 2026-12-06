@@ -234,12 +234,19 @@ input:focus-visible {
   font-weight: 600;
   letter-spacing: -0.005em;
   white-space: nowrap;
-  transition: background-color 120ms ease, opacity 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 5px rgba(0, 0, 0, 0.28);
+  transition: background-color 120ms ease, opacity 120ms ease, transform 80ms ease;
 }
 
 .btn-primario:hover:not(:disabled) {
   background-color: var(--primario-hover);
   border-color: var(--primario-hover);
+}
+
+.btn-primario:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-primario:disabled {
@@ -250,17 +257,32 @@ input:focus-visible {
   padding: 6px 12px;
   border-radius: 7px;
   border: 1px solid var(--borde-interactivo);
-  background-color: var(--superficie-bg);
+  background: linear-gradient(180deg, #1b202c 0%, #141822 100%);
   color: var(--texto-secundario);
   font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: background 120ms ease, color 120ms ease, transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-secundario {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .btn-secundario:hover:not(:disabled) {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
   color: var(--texto-primario);
+}
+
+.btn-secundario:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-secundario:disabled {
@@ -315,19 +337,11 @@ input:focus-visible {
 }
 
 .marca-titulo {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--texto-primario);
   white-space: nowrap;
-}
-
-.marca-subtitulo {
-  font-size: 0.72rem;
-  color: var(--texto-tenue);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .divisor-vertical {
@@ -396,23 +410,41 @@ input:focus-visible {
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
+  border: 1px solid var(--borde-estructura);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #191d28 0%, #12151e 100%);
   color: var(--texto-secundario);
   font-size: 0.76rem;
   font-weight: 600;
   display: inline-grid;
   place-items: center;
   flex: none;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.24);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-icono-barra {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
 .btn-icono-barra:hover:not(:disabled),
 .btn-icono-barra.activo {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
   color: var(--texto-primario);
   border-color: var(--borde-interactivo);
+}
+
+.btn-icono-barra:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-icono-barra.girando svg {
@@ -430,20 +462,39 @@ input:focus-visible {
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
+  padding: 0 10px;
+  border: 1px solid var(--borde-estructura);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #191d28 0%, #12151e 100%);
   color: var(--texto-secundario);
   font-size: 0.75rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.24);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-barra-sutil {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
 .btn-barra-sutil:hover {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
+  border-color: var(--borde-interactivo);
   color: var(--texto-primario);
+}
+
+.btn-barra-sutil:active {
+  transform: translateY(1px);
 }
 
 .btn-blackout {
@@ -452,39 +503,54 @@ input:focus-visible {
   gap: 6px;
   height: 28px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: 7px;
   border: 1px solid var(--borde-interactivo);
-  background-color: var(--superficie-bg);
+  background: linear-gradient(180deg, #1b1f2b 0%, #131720 100%);
   color: var(--texto-secundario);
   font-size: 0.74rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+  transition:
+    background-color 130ms ease,
+    color 130ms ease,
+    border-color 130ms ease,
+    transform 80ms ease;
 }
 
-.btn-blackout-punto {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--peligro);
+.lienzo[data-tema='dia'] .btn-blackout {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.btn-blackout-icono {
+  color: var(--peligro);
   flex: none;
 }
 
 .btn-blackout:hover:not(:disabled) {
   border-color: rgba(230, 30, 50, 0.5);
-  background-color: var(--peligro-suave);
+  background: var(--peligro-suave);
   color: var(--peligro-texto);
+}
+
+.btn-blackout:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-blackout.armado {
   border-color: var(--peligro);
-  background-color: var(--peligro);
+  background: var(--peligro);
   color: #ffffff;
   animation: pulso-blackout 1s infinite ease-in-out;
 }
 
-.btn-blackout.armado .btn-blackout-punto {
-  background-color: #ffffff;
+.btn-blackout.armado .btn-blackout-icono {
+  color: #ffffff;
 }
 
 @keyframes pulso-blackout {
@@ -570,16 +636,31 @@ input:focus-visible {
 
 .btn-todos-canales,
 .btn-liberar-programador {
-  height: 23px;
+  height: 24px;
   padding: 0 9px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid var(--borde-interactivo);
-  background-color: var(--panel-bg);
+  background: linear-gradient(180deg, #181c27 0%, #11151e 100%);
   color: var(--texto-secundario);
   font-size: 0.71rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.24);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-todos-canales,
+.lienzo[data-tema='dia'] .btn-liberar-programador {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
 .btn-liberar-programador {
@@ -590,9 +671,14 @@ input:focus-visible {
 
 .btn-todos-canales:hover,
 .btn-liberar-programador:hover {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
   color: var(--texto-primario);
   border-color: var(--borde-interactivo);
+}
+
+.btn-todos-canales:active,
+.btn-liberar-programador:active {
+  transform: translateY(1px);
 }
 
 .btn-todos-canales.activo {
@@ -858,19 +944,48 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   B. Panel de Control del Grupo Seleccionado (Compacto y Alineado, ~136px)
+   B. Panel de Control del Grupo Seleccionado (Chasis Hardware Unificado)
    ========================================================================== */
 
 .zona-control-seleccion {
+  position: relative;
   flex: none;
   min-width: 0;
   border-radius: 9px;
   border: 1px solid var(--borde-estructura);
-  background-color: var(--panel-bg);
+  background: linear-gradient(180deg, #141821 0%, #0f1219 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
 
+.zona-control-seleccion::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 78% 12%,
+    var(--color-panel-activo, var(--acento-ambar)) 0%,
+    transparent 65%
+  );
+  opacity: var(--opacidad-ambiente-panel, 0);
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.lienzo[data-tema='dia'] .zona-control-seleccion {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f4f9 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+    0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
 .cabecera-control-seleccion {
+  position: relative;
+  z-index: 1;
   height: 34px;
   padding: 0 14px;
   background-color: var(--panel-cabecera-bg);
@@ -911,25 +1026,45 @@ input:focus-visible {
   text-overflow: ellipsis;
 }
 
-.destino-color-resumen {
+.destino-color-pastilla {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.73rem;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background-color: var(--superficie-input);
+  border: 1px solid var(--borde-estructura);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  font-size: 0.71rem;
+  font-weight: 500;
   color: var(--texto-secundario);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex: none;
+}
+
+.lienzo[data-tema='dia'] .destino-color-pastilla {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .destino-color-muestra {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background-color: var(--texto-tenue);
   border: 1px solid var(--borde-interactivo);
+  flex: none;
+}
+
+.destino-color-muestra.activo {
+  box-shadow: 0 0 6px var(--color-panel-activo, var(--acento-ambar));
 }
 
 .cuerpo-control-seleccion {
-  padding: 12px 14px 14px;
+  position: relative;
+  z-index: 1;
+  padding: 11px 14px 12px;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 20px;
@@ -942,7 +1077,7 @@ input:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .bloque-intensidad {
@@ -971,57 +1106,113 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Control segmentado compacto (32px, un único segmento activo) */
+/* Ranura rebajada con 5 teclas físicas de nivel (sin bloque blanco plano) */
 .pista-segmentada {
-  height: 32px;
+  height: 34px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: 4px;
   padding: 3px;
-  border-radius: 7px;
+  border-radius: 8px;
   background-color: var(--pista-segmentos);
   border: 1px solid var(--borde-estructura);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.lienzo[data-tema='dia'] .pista-segmentada {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1);
 }
 
 .segmento-nivel {
+  position: relative;
   height: 100%;
-  padding: 0 4px;
-  border: 0;
+  padding: 0 5px;
+  border: 1px solid transparent;
   border-radius: 5px;
-  background: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.08) 100%);
   color: var(--texto-secundario);
   font-size: 0.73rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transition: color 110ms ease, background-color 110ms ease;
+  overflow: hidden;
+  transition:
+    color 110ms ease,
+    background 110ms ease,
+    border-color 110ms ease,
+    box-shadow 110ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .segmento-nivel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(226, 232, 240, 0.5) 100%);
 }
 
 .segmento-nivel:hover:not(:disabled):not(.activo) {
   color: var(--texto-primario);
+  background: var(--superficie-hover);
+}
+
+.segmento-nivel:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .segmento-nivel.activo {
-  background-color: var(--primario-bg);
-  color: var(--primario-texto);
+  background: linear-gradient(180deg, #252b3b 0%, #1a1f2b 100%);
+  border-color: var(--borde-interactivo);
+  color: var(--texto-primario);
   font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* Fader horizontal táctil */
+.segmento-nivel.activo::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--color-panel-activo, var(--acento-ambar));
+  box-shadow: 0 0 6px var(--color-panel-activo, var(--acento-ambar));
+}
+
+.lienzo[data-tema='dia'] .segmento-nivel.activo {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* Fader horizontal físico de consola con ranura rebajada y capuchón táctil */
+.fader-consola {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .fader-contenedor {
   display: flex;
   align-items: center;
-  height: 20px;
+  height: 22px;
 }
 
 .fader-precision {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 8px;
+  height: 9px;
   margin: 0;
   border-radius: 999px;
+  border: 1px solid var(--borde-estructura);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
   background: linear-gradient(
     90deg,
     var(--color-relleno-slider, var(--acento-ambar)) 0%,
@@ -1032,34 +1223,60 @@ input:focus-visible {
   cursor: pointer;
 }
 
+.lienzo[data-tema='dia'] .fader-precision {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.18);
+}
+
 .fader-precision::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 18px;
+  width: 16px;
+  height: 20px;
   border-radius: 4px;
-  background-color: #ffffff;
-  border: 1.5px solid #090a0d;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background:
+    linear-gradient(90deg, transparent 7px, #090a0d 7px, #090a0d 9px, transparent 9px),
+    linear-gradient(180deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%);
+  border: 1px solid #090a0d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 5px rgba(0, 0, 0, 0.52);
   transition: transform 100ms ease;
 }
 
 .fader-precision::-webkit-slider-thumb:hover {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 .fader-precision::-moz-range-thumb {
-  width: 14px;
-  height: 18px;
+  width: 16px;
+  height: 20px;
   border-radius: 4px;
-  background-color: #ffffff;
-  border: 1.5px solid #090a0d;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background:
+    linear-gradient(90deg, transparent 7px, #090a0d 7px, #090a0d 9px, transparent 9px),
+    linear-gradient(180deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%);
+  border: 1px solid #090a0d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 5px rgba(0, 0, 0, 0.52);
 }
 
-/* Paleta de 9 presets + Rueda alineados en la misma fila sin huecos */
+.fader-escala {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  user-select: none;
+}
+
+.fader-marca {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--texto-tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lentes retroiluminadas de presets + botón hardware Rueda */
 .paleta-presets-fila {
-  min-height: 32px;
+  min-height: 34px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1075,30 +1292,49 @@ input:focus-visible {
 }
 
 .swatch-preset {
-  width: clamp(20px, 1.85vw, 24px);
-  height: clamp(20px, 1.85vw, 24px);
+  width: clamp(22px, 1.9vw, 25px);
+  height: clamp(22px, 1.9vw, 25px);
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.52) 0%,
+    var(--color-swatch) 46%,
+    color-mix(in srgb, var(--color-swatch) 68%, #000000) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 0 0 2px var(--pista-segmentos),
+    0 2px 4px rgba(0, 0, 0, 0.45);
   flex: none;
   transition: transform 110ms ease, box-shadow 110ms ease, border-color 110ms ease;
 }
 
 .lienzo[data-tema='dia'] .swatch-preset {
-  border-color: rgba(15, 23, 42, 0.22);
+  border-color: rgba(15, 23, 42, 0.24);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 0 0 2px var(--pista-segmentos),
+    0 1px 3px rgba(15, 23, 42, 0.16);
 }
 
 .swatch-preset:hover:not(:disabled) {
-  transform: scale(1.12);
+  transform: scale(1.1);
   border-color: var(--texto-primario);
 }
 
+.swatch-preset:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 .swatch-preset.activo {
-  transform: scale(1.12);
+  transform: scale(1.1);
   border-color: var(--panel-bg);
   box-shadow:
     0 0 0 1.5px var(--panel-bg),
-    0 0 0 3px var(--texto-primario);
+    0 0 0 3px var(--texto-primario),
+    0 0 10px var(--color-swatch);
 }
 
 .rueda-anclaje {
@@ -1110,27 +1346,41 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 30px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid var(--borde-interactivo);
-  background-color: var(--superficie-bg);
+  background: linear-gradient(180deg, #191e2a 0%, #11151e 100%);
   color: var(--texto-primario);
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-rueda-color {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .btn-rueda-color:hover,
 .btn-rueda-color.activo {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
   border-color: var(--borde-seleccion);
 }
 
+.btn-rueda-color:active {
+  transform: translateY(1px);
+}
+
 .btn-rueda-muestra {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: conic-gradient(from 0deg, #ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30);
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -1138,7 +1388,7 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   C. Barra de Comandos Spotlight / Raycast (48px + Franja Fija 26px = CLS 0)
+   C. Barra de Comandos Terminal Hardware (48px + Franja Fija 26px = CLS 0)
    ========================================================================== */
 
 .zona-consola-ordenes {
@@ -1169,17 +1419,28 @@ input:focus-visible {
   min-width: 0;
   padding: 0 6px;
   border-radius: 10px;
-  background-color: var(--panel-bg);
+  background-color: var(--pista-segmentos);
   border: 1px solid var(--borde-interactivo);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.04);
   display: flex;
   align-items: center;
   gap: 8px;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.lienzo[data-tema='dia'] .barra-comando {
+  background-color: #ffffff;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
 .barra-comando:focus-within {
   border-color: var(--borde-seleccion);
   background-color: var(--superficie-input);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 2px rgba(245, 158, 11, 0.16);
 }
 
 .barra-comando.grabando {
@@ -1215,20 +1476,38 @@ input:focus-visible {
   align-items: center;
   gap: 6px;
   height: 34px;
-  padding: 0 10px;
+  padding: 0 11px;
   border-radius: 7px;
-  border: 1px solid var(--borde-estructura);
-  background-color: var(--superficie-bg);
+  border: 1px solid var(--borde-interactivo);
+  background: linear-gradient(180deg, #1b202c 0%, #131720 100%);
   color: var(--texto-primario);
   font-size: 0.74rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .boton-hablar {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .boton-hablar:hover:not(:disabled) {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
   border-color: var(--borde-interactivo);
+}
+
+.boton-hablar:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .boton-hablar .icono-mic {
@@ -1236,7 +1515,7 @@ input:focus-visible {
 }
 
 .boton-hablar.escuchando {
-  background-color: var(--peligro-suave);
+  background: var(--peligro-suave);
   border-color: var(--peligro);
   color: var(--peligro-texto);
   animation: pulso-mic 1.1s infinite ease-in-out;
@@ -1305,7 +1584,6 @@ input:focus-visible {
   border-radius: 5px;
   background: transparent;
   color: var(--texto-tenue);
-  font-size: 0.95rem;
   display: inline-grid;
   place-items: center;
   transition: color 110ms ease, background-color 110ms ease;
@@ -1318,11 +1596,14 @@ input:focus-visible {
 
 .btn-ejecutar-comando {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 34px;
-  padding: 0 14px;
+  padding: 0 13px;
 }
 
-/* Franja inferior fija de 26px (cero movimiento de pantalla) */
+/* Franja inferior fija de 26px (micro-chips y vista previa sin CLS) */
 .franja-comando-fija {
   height: 26px;
   min-height: 26px;
@@ -1349,20 +1630,35 @@ input:focus-visible {
 }
 
 .sugerencia-enlace {
-  padding: 2px 7px;
-  border: 1px solid transparent;
+  height: 21px;
+  padding: 0 8px;
+  border: 1px solid var(--borde-estructura);
   border-radius: 5px;
-  background: transparent;
+  background: linear-gradient(180deg, #161a24 0%, #10131b 100%);
   color: var(--texto-secundario);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   white-space: nowrap;
-  transition: color 110ms ease, background-color 110ms ease, border-color 110ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    color 110ms ease,
+    background-color 110ms ease,
+    border-color 110ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .sugerencia-enlace {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 .sugerencia-enlace:hover {
   color: var(--texto-primario);
-  background-color: var(--panel-bg);
-  border-color: var(--borde-estructura);
+  background: var(--superficie-hover);
+  border-color: var(--borde-interactivo);
+}
+
+.sugerencia-enlace:active {
+  transform: translateY(1px);
 }
 
 .fila-previa-fija {
@@ -1488,31 +1784,53 @@ input:focus-visible {
 
 .input-escena {
   width: 48px;
-  height: 25px;
+  height: 26px;
   padding: 0 6px;
   border-radius: 5px;
   border: 1px solid var(--borde-interactivo);
   background-color: var(--superficie-input);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   color: var(--texto-primario);
   font-size: 0.74rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
+.lienzo[data-tema='dia'] .input-escena {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
 .btn-ir-escena {
-  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid var(--borde-interactivo);
-  background-color: var(--superficie-bg);
+  background: linear-gradient(180deg, #1b202c 0%, #131720 100%);
   color: var(--texto-primario);
   font-size: 0.71rem;
   font-weight: 500;
-  transition: background-color 110ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background-color 110ms ease, transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-ir-escena {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
 .btn-ir-escena:hover:not(:disabled) {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
+}
+
+.btn-ir-escena:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-ir-escena:disabled {
@@ -1528,9 +1846,13 @@ input:focus-visible {
 
 .btn-transporte,
 .btn-transporte-principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   height: 34px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 0.73rem;
   min-width: 0;
   overflow: hidden;
@@ -1540,14 +1862,32 @@ input:focus-visible {
 
 .btn-transporte {
   border: 1px solid var(--borde-interactivo);
-  background-color: var(--superficie-bg);
+  background: linear-gradient(180deg, #1a1f2b 0%, #12161f 100%);
   color: var(--texto-primario);
   font-weight: 500;
-  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+  transition:
+    background-color 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease,
+    transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-transporte {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .btn-transporte:hover:not(:disabled) {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
+}
+
+.btn-transporte:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-detener-escena {
@@ -1556,7 +1896,7 @@ input:focus-visible {
 
 .btn-detener-escena:hover:not(:disabled) {
   border-color: rgba(230, 30, 50, 0.48);
-  background-color: var(--peligro-suave);
+  background: var(--peligro-suave);
   color: var(--peligro-texto);
 }
 
@@ -1603,20 +1943,34 @@ input:focus-visible {
 }
 
 .btn-accion-bitacora {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 24px;
-  padding: 0 7px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
+  padding: 0 8px;
+  border: 1px solid var(--borde-estructura);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #181c26 0%, #11141c 100%);
   color: var(--texto-secundario);
   font-size: 0.71rem;
   font-weight: 500;
-  transition: background-color 110ms ease, color 110ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: background-color 110ms ease, color 110ms ease, transform 80ms ease;
+}
+
+.lienzo[data-tema='dia'] .btn-accion-bitacora {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 .btn-accion-bitacora:hover:not(:disabled) {
-  background-color: var(--superficie-hover);
+  background: var(--superficie-hover);
+  border-color: var(--borde-interactivo);
   color: var(--texto-primario);
+}
+
+.btn-accion-bitacora:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .lista-actividad {
@@ -2102,6 +2456,75 @@ input:focus-visible {
   gap: 8px;
 }
 
+.modal-confirmacion {
+  width: min(440px, 100%);
+}
+
+.modal-cabecera-titulo-icono {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.modal-icono-advertencia {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: var(--ambar-suave);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: var(--ambar-texto);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.modal-confirmacion-cuerpo {
+  padding: 16px 20px;
+}
+
+.modal-confirmacion-cuerpo p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.55;
+  color: var(--texto-secundario);
+}
+
+.codigo-inline-ma2 {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: var(--pista-segmentos);
+  border: 1px solid var(--borde-interactivo);
+  color: var(--texto-primario);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+}
+
+.btn-confirmar-liberar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--acento-ambar);
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #090a0d;
+  font-size: 0.77rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 6px rgba(245, 158, 11, 0.25);
+  transition: filter 120ms ease, transform 80ms ease;
+}
+
+.btn-confirmar-liberar:hover {
+  filter: brightness(1.06);
+}
+
+.btn-confirmar-liberar:active {
+  transform: translateY(1px);
+}
+
 /* ==========================================================================
    Menú Contextual y Cápsula Flotante de Aviso Crítico
    ========================================================================== */
@@ -2320,10 +2743,6 @@ input:focus-visible {
 
   .rejilla-canales {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .marca-subtitulo {
-    display: none;
   }
 }
 

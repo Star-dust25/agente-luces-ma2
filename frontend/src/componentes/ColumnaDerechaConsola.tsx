@@ -1,4 +1,14 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import {
+  ArrowElbowDownLeft,
+  ArrowUUpLeft,
+  Broom,
+  DotsThreeVertical,
+  Play,
+  Pulse,
+  SkipBack,
+  Stop,
+} from '@phosphor-icons/react';
 import type { ComandoLuces } from '../tipos/ipc';
 
 export type NivelLogCabina = 'info' | 'exito' | 'advertencia' | 'error';
@@ -39,7 +49,7 @@ export function ColumnaDerechaConsola({
 }: PropiedadesColumnaDerecha) {
   return (
     <aside className="columna-derecha">
-      {/* Módulo Superior: Escenas (Playback Compacto) */}
+      {/* Módulo Superior: Escenas (Transporte Hardware Compacto) */}
       <section className="modulo-escenas" aria-label="Control de escenas y cues">
         <div className="cabecera-escenas">
           <div className="escenas-identidad">
@@ -75,7 +85,8 @@ export function ColumnaDerechaConsola({
               disabled={cueNumeroInput.trim().length === 0}
               onClick={() => alEjecutarAccionCue('ir_cue')}
             >
-              Ir
+              <ArrowElbowDownLeft size={12} weight="bold" aria-hidden="true" />
+              <span>Ir</span>
             </button>
           </div>
         </div>
@@ -88,7 +99,8 @@ export function ColumnaDerechaConsola({
             onClick={() => alEjecutarAccionCue('anterior')}
             title={`Retroceder escena (Executor ${executorPorDefecto})`}
           >
-            ◀ Anterior
+            <SkipBack size={13} weight="duotone" aria-hidden="true" />
+            <span>Anterior</span>
           </button>
 
           <button
@@ -98,7 +110,8 @@ export function ColumnaDerechaConsola({
             onClick={() => alEjecutarAccionCue('siguiente')}
             title={`Siguiente escena (Executor ${executorPorDefecto})`}
           >
-            ▶ Siguiente
+            <Play size={13} weight="fill" aria-hidden="true" />
+            <span>Siguiente</span>
           </button>
 
           <button
@@ -108,7 +121,8 @@ export function ColumnaDerechaConsola({
             onClick={() => alEjecutarAccionCue('detener')}
             title={`Detener secuencia (Executor ${executorPorDefecto})`}
           >
-            ■ Detener
+            <Stop size={13} weight="duotone" aria-hidden="true" />
+            <span>Detener</span>
           </button>
         </div>
       </section>
@@ -126,20 +140,24 @@ export function ColumnaDerechaConsola({
               <button
                 type="button"
                 className="btn-accion-bitacora"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={alDeshacer}
                 title={`Deshacer: ${etiquetaDeshacer}`}
               >
-                Deshacer
+                <ArrowUUpLeft size={12} weight="bold" aria-hidden="true" />
+                <span>Deshacer</span>
               </button>
             )}
             {logs.length > 0 && (
               <button
                 type="button"
                 className="btn-accion-bitacora"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={alLimpiarLogs}
                 title="Vaciar lista visual de logs"
               >
-                Limpiar
+                <Broom size={13} weight="duotone" aria-hidden="true" />
+                <span>Limpiar</span>
               </button>
             )}
           </div>
@@ -148,19 +166,7 @@ export function ColumnaDerechaConsola({
         <div className="lista-actividad" aria-live="polite">
           {logs.length === 0 ? (
             <div className="actividad-vacia">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-              </svg>
+              <Pulse size={18} weight="duotone" aria-hidden="true" />
               <span>Sin actividad reciente</span>
             </div>
           ) : (
@@ -193,7 +199,7 @@ export function ColumnaDerechaConsola({
                     aria-label="Opciones de evento"
                     onClick={(e) => alAbrirMenuLog(e, log.id)}
                   >
-                    ⋮
+                    <DotsThreeVertical size={15} weight="bold" aria-hidden="true" />
                   </button>
                 </div>
               );

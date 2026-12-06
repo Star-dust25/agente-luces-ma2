@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { ArrowsClockwise, GearSix, Power, Question } from '@phosphor-icons/react';
 
 export interface InfoEstadoConexionUI {
   readonly texto: string;
@@ -34,8 +35,7 @@ export function BarraSuperiorConsola({
       <div className="barra-superior-izquierda">
         <div className="marca-consola">
           <span className="marca-icono" aria-hidden="true" />
-          <span className="marca-titulo">GrandMA2</span>
-          <span className="marca-subtitulo">ClauCode Lights</span>
+          <span className="marca-titulo">ClauCode Lights</span>
         </div>
 
         <span className="divisor-vertical" aria-hidden="true" />
@@ -58,22 +58,7 @@ export function BarraSuperiorConsola({
             aria-label="Reconectar consola"
             title="Reconectar consola"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-              <path d="M16 16h5v5" />
-            </svg>
+            <ArrowsClockwise size={15} weight="duotone" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -93,7 +78,7 @@ export function BarraSuperiorConsola({
             aria-controls={atajosAbiertos ? 'popover-atajos-teclado' : undefined}
             onClick={() => alAlternarAtajos((abierto) => !abierto)}
           >
-            ?
+            <Question size={15} weight="duotone" aria-hidden="true" />
           </button>
 
           {atajosAbiertos && (
@@ -129,20 +114,7 @@ export function BarraSuperiorConsola({
         </div>
 
         <button type="button" className="btn-barra-sutil" onClick={alAbrirAjustes}>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-          </svg>
+          <GearSix size={14} weight="duotone" aria-hidden="true" />
           <span>Ajustes</span>
         </button>
 
@@ -154,7 +126,7 @@ export function BarraSuperiorConsola({
           onClick={alAccionarBlackout}
           title="Doble clic en 3.5 s para ejecutar apagón general"
         >
-          <span className="btn-blackout-punto" aria-hidden="true" />
+          <Power size={13} weight="bold" className="btn-blackout-icono" aria-hidden="true" />
           <span>{confirmandoBlackout ? '¿Confirmar Blackout?' : 'Blackout'}</span>
         </button>
       </div>

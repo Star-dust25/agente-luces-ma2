@@ -9,6 +9,7 @@ import {
 } from './componentes/ColumnaDerechaConsola';
 import { GrillaCanalesGrupo } from './componentes/GrillaCanalesGrupo';
 import { ModalAjustes } from './componentes/ModalAjustes';
+import { ModalConfirmarLiberar } from './componentes/ModalConfirmarLiberar';
 import { PanelControlSeleccion } from './componentes/PanelControlSeleccion';
 import {
   CATALOGO_COLORES,
@@ -213,6 +214,7 @@ export default function App() {
     CONFIGURACION_POR_DEFECTO_UI
   );
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState<boolean>(false);
+  const [modalLiberarAbierto, setModalLiberarAbierto] = useState<boolean>(false);
   const [ruedaAbierta, setRuedaAbierta] = useState<boolean>(false);
   const [guardandoAjustes, setGuardandoAjustes] = useState<boolean>(false);
 
@@ -930,7 +932,7 @@ export default function App() {
   // Atajos globales de teclado + Alt+Espacio Push-to-Talk
   useEffect(() => {
     const manejarAtajosGlobales = (evento: KeyboardEvent) => {
-      if (modalAjustesAbierto) {
+      if (modalAjustesAbierto || modalLiberarAbierto) {
         return;
       }
 
@@ -988,7 +990,13 @@ export default function App() {
       window.removeEventListener('keydown', manejarAtajosGlobales);
       window.removeEventListener('keyup', manejarSoltarPushToTalk);
     };
-  }, [detenerYTranscribirVoz, iniciarGrabacionVoz, modalAjustesAbierto, seleccionarGrupos]);
+  }, [
+    detenerYTranscribirVoz,
+    iniciarGrabacionVoz,
+    modalAjustesAbierto,
+    modalLiberarAbierto,
+    seleccionarGrupos,
+  ]);
 
   const accionRapidaGrupo = useCallback(
     async (idGrupo: string, porcentaje: number, esBlackout = false) => {
@@ -1319,7 +1327,7 @@ export default function App() {
             todosSeleccionados={todosSeleccionados}
             alSeleccionarGrupos={seleccionarGrupos}
             alAlternarGrupoRapido={(id, pct) => void accionRapidaGrupo(id, pct)}
-            alLiberarProgramador={() => void ejecutarLiberarProgramador()}
+            alLiberarProgramador={() => setModalLiberarAbierto(true)}
             alAbrirMenuGrupo={abrirMenuGrupo}
           />
 
@@ -1393,6 +1401,17 @@ export default function App() {
           guardando={guardandoAjustes}
           alCerrar={() => setModalAjustesAbierto(false)}
           alGuardar={guardarAjustesSistema}
+        />
+      )}
+
+      {/* Modal de confirmación obligatoria antes de enviar ClearAll */}
+      {modalLiberarAbierto && (
+        <ModalConfirmarLiberar
+          alCancelar={() => setModalLiberarAbierto(false)}
+          alConfirmar={() => {
+            setModalLiberarAbierto(false);
+            void ejecutarLiberarProgramador();
+          }}
         />
       )}
 

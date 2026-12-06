@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
+import { Palette } from '@phosphor-icons/react';
 import type { DefinicionColorMA2 } from '../diccionario/TraductorLuces';
 import type { InstantaneaGrupo, ResumenSeleccionGrupos } from '../servicios/operacionesCabina';
 import type { TemaInterfaz } from '../tipos/ipc';
@@ -73,6 +74,15 @@ export function PanelControlSeleccion({
 
   const nivelSegmentoActivo = arrastrandoSlider ? valorSlider : intensidadComunSeleccion;
 
+  const estiloPanel = {
+    ...(colorActivoSeleccion.hex !== null
+      ? {
+          '--color-panel-activo': colorActivoSeleccion.hex,
+          '--opacidad-ambiente-panel': 0.08,
+        }
+      : { '--opacidad-ambiente-panel': 0 }),
+  } as CSSProperties;
+
   const estiloSlider = {
     '--porcentaje-slider': `${valorSlider}%`,
     ...(colorActivoSeleccion.hex !== null
@@ -80,25 +90,39 @@ export function PanelControlSeleccion({
       : {}),
   } as CSSProperties;
 
-  const textoColorCabecera =
-    colorActivoSeleccion.nombre !== null ? colorActivoSeleccion.nombre : 'Sin color';
+  const etiquetaPastillaColor = (() => {
+    if (colorActivoSeleccion.nombre === null) {
+      return 'Sin filtro';
+    }
+    if (colorActivoSeleccion.preset !== null) {
+      return `${colorActivoSeleccion.nombre} · ${colorActivoSeleccion.preset}`;
+    }
+    return colorActivoSeleccion.nombre;
+  })();
 
   return (
-    <section className="zona-control-seleccion" aria-label="Control rápido de selección">
+    <section
+      className="zona-control-seleccion"
+      style={estiloPanel}
+      aria-label="Control rápido de selección"
+    >
       <div className="cabecera-control-seleccion">
         <div className="destino-seleccion">
           <span className="destino-badge">{resumenSeleccion.badge}</span>
           <span className="destino-nombre">{resumenSeleccion.titulo}</span>
         </div>
-        <span className="destino-color-resumen">
-          {colorActivoSeleccion.hex !== null && (
-            <span
-              className="destino-color-muestra"
-              style={{ backgroundColor: colorActivoSeleccion.hex }}
-              aria-hidden="true"
-            />
-          )}
-          <span>{textoColorCabecera}</span>
+
+        <span className="destino-color-pastilla">
+          <span
+            className={`destino-color-muestra${colorActivoSeleccion.hex !== null ? ' activo' : ''}`}
+            style={
+              colorActivoSeleccion.hex !== null
+                ? { backgroundColor: colorActivoSeleccion.hex }
+                : undefined
+            }
+            aria-hidden="true"
+          />
+          <span>{etiquetaPastillaColor}</span>
         </span>
       </div>
 
@@ -127,51 +151,60 @@ export function PanelControlSeleccion({
             })}
           </div>
 
-          <div className="fader-contenedor">
-            <input
-              type="range"
-              className="fader-precision"
-              style={estiloSlider}
-              min={0}
-              max={100}
-              step={1}
-              value={valorSlider}
-              aria-label={`Intensidad de ${resumenSeleccion.titulo}`}
-              onPointerDown={(e) => {
-                setArrastrandoSlider(true);
-                e.currentTarget.setPointerCapture(e.pointerId);
-              }}
-              onChange={(e) => alCambiarValorSlider(Number(e.target.value))}
-              onPointerUp={(e) => {
-                if (!arrastrandoSlider) {
-                  return;
-                }
-                setArrastrandoSlider(false);
-                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                  e.currentTarget.releasePointerCapture(e.pointerId);
-                }
-                const valorFinal = Number(e.currentTarget.value);
-                alCambiarValorSlider(valorFinal);
-                alConfirmarValorSlider(valorFinal);
-              }}
-              onPointerCancel={(e) => {
-                if (!arrastrandoSlider) {
-                  return;
-                }
-                setArrastrandoSlider(false);
-                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                  e.currentTarget.releasePointerCapture(e.pointerId);
-                }
-                const valorFinal = Number(e.currentTarget.value);
-                alCambiarValorSlider(valorFinal);
-                alConfirmarValorSlider(valorFinal);
-              }}
-              onKeyUp={(e) => {
-                if (TECLAS_SLIDER_CONFIRMACION.has(e.key)) {
-                  alConfirmarValorSlider(Number(e.currentTarget.value));
-                }
-              }}
-            />
+          <div className="fader-consola">
+            <div className="fader-contenedor">
+              <input
+                type="range"
+                className="fader-precision"
+                style={estiloSlider}
+                min={0}
+                max={100}
+                step={1}
+                value={valorSlider}
+                aria-label={`Intensidad de ${resumenSeleccion.titulo}`}
+                onPointerDown={(e) => {
+                  setArrastrandoSlider(true);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onChange={(e) => alCambiarValorSlider(Number(e.target.value))}
+                onPointerUp={(e) => {
+                  if (!arrastrandoSlider) {
+                    return;
+                  }
+                  setArrastrandoSlider(false);
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }
+                  const valorFinal = Number(e.currentTarget.value);
+                  alCambiarValorSlider(valorFinal);
+                  alConfirmarValorSlider(valorFinal);
+                }}
+                onPointerCancel={(e) => {
+                  if (!arrastrandoSlider) {
+                    return;
+                  }
+                  setArrastrandoSlider(false);
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }
+                  const valorFinal = Number(e.currentTarget.value);
+                  alCambiarValorSlider(valorFinal);
+                  alConfirmarValorSlider(valorFinal);
+                }}
+                onKeyUp={(e) => {
+                  if (TECLAS_SLIDER_CONFIRMACION.has(e.key)) {
+                    alConfirmarValorSlider(Number(e.currentTarget.value));
+                  }
+                }}
+              />
+            </div>
+            <div className="fader-escala" aria-hidden="true">
+              {NIVELES_RAPIDOS.map((marca) => (
+                <span key={marca} className="fader-marca">
+                  {marca}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -179,11 +212,7 @@ export function PanelControlSeleccion({
         <div className="bloque-color">
           <div className="parametro-cabecera">
             <span className="titulo-seccion">COLOR</span>
-            <span className="lectura-secundaria">
-              {colorActivoSeleccion.preset !== null
-                ? `Preset ${colorActivoSeleccion.preset}`
-                : 'Pool 4'}
-            </span>
+            <span className="lectura-secundaria">Pool 4</span>
           </div>
 
           <div className="paleta-presets-fila">
@@ -195,7 +224,7 @@ export function PanelControlSeleccion({
                     key={color.id}
                     type="button"
                     className={`swatch-preset${colorActivo ? ' activo' : ''}`}
-                    style={{ backgroundColor: color.hex }}
+                    style={{ '--color-swatch': color.hex } as CSSProperties}
                     title={`${color.nombre} (${color.preset})`}
                     aria-label={`Aplicar ${color.nombre} a ${resumenSeleccion.titulo}`}
                     onMouseDown={(e) => e.preventDefault()}
@@ -214,8 +243,10 @@ export function PanelControlSeleccion({
                 aria-haspopup="dialog"
                 aria-controls={ruedaAbierta ? 'rueda-colores-panel' : undefined}
                 aria-label="Abrir selector circular de colores"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => alAlternarRueda((abierta) => !abierta)}
               >
+                <Palette size={14} weight="duotone" aria-hidden="true" />
                 <span
                   className="btn-rueda-muestra"
                   style={
