@@ -9,12 +9,14 @@ export type TipoAccionLuz =
   | 'siguiente'
   | 'anterior'
   | 'ir_cue'
-  | 'detener';
+  | 'detener'
+  | 'seleccionar'
+  | 'liberar';
 
 /**
  * Tipos de parámetros controlables definidos en el acuerdo de interfaz IPC.
  */
-export type TipoParametroLuz = 'intensidad' | 'color' | 'cue';
+export type TipoParametroLuz = 'intensidad' | 'color' | 'cue' | 'programador';
 
 /**
  * Contrato de carga útil JSON enviado por el frontend mediante IPC.
@@ -156,6 +158,7 @@ const TIPOS_PARAMETRO_PERMITIDOS: ReadonlySet<string> = new Set<TipoParametroLuz
   'intensidad',
   'color',
   'cue',
+  'programador',
 ]);
 
 const EXPRESION_GRUPO_MA2 = /^\d+(?:\s*(?:thru|\+|-)\s*\d+)*$/i;
@@ -187,6 +190,29 @@ function esGrupoMA2Valido(valor: unknown): valor is string {
 
   const grupoLimpio = valor.trim();
   return grupoLimpio.length > 0 && EXPRESION_GRUPO_MA2.test(grupoLimpio);
+}
+
+function esGrupoSeleccionMA2Valido(valor: unknown): valor is string {
+  if (typeof valor !== 'string' || EXPRESION_CONTROL_TELNET.test(valor)) {
+    return false;
+  }
+
+  const limpio = valor.trim().replace(/\s+/g, ' ');
+  if (/^[1-6]$/.test(limpio)) {
+    return true;
+  }
+
+  const rango = /^([1-6])\s+thru\s+([1-6])$/i.exec(limpio);
+  if (rango !== null) {
+    return Number(rango[1]) <= Number(rango[2]);
+  }
+
+  if (/^[1-6](?:\s*\+\s*[1-6])+$/.test(limpio)) {
+    const partes = limpio.split(/\s*\+\s*/);
+    return new Set(partes).size === partes.length;
+  }
+
+  return false;
 }
 
 function esValorIntensidadValido(valor: unknown): valor is string {
@@ -263,6 +289,32 @@ export function esComandoLucesValido(cargaUtil: unknown): cargaUtil is ComandoLu
       esGrupoMA2Valido(grupo) &&
       esValorPresetColorValido(valor)
     );
+  }
+
+  if (tipo === 'programador') {
+    if (
+      typeof valor !== 'string' ||
+      EXPRESION_CONTROL_TELNET.test(valor) ||
+      (executor !== undefined &&
+        (typeof executor !== 'string' || EXPRESION_CONTROL_TELNET.test(executor)))
+    ) {
+      return false;
+    }
+
+    if (accion === 'seleccionar') {
+      return esGrupoSeleccionMA2Valido(grupo) && valor.trim() === '';
+    }
+
+    if (accion === 'liberar') {
+      return (
+        typeof grupo === 'string' &&
+        !EXPRESION_CONTROL_TELNET.test(grupo) &&
+        grupo.trim() === '' &&
+        valor.trim() === ''
+      );
+    }
+
+    return false;
   }
 
   // Validación estricta para tipo === 'cue' (RF-07)

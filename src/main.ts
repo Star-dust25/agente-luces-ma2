@@ -204,7 +204,7 @@ class ControladorPrincipalMA2 {
   private async procesarCargaUtilIPC(cargaUtil: unknown): Promise<RespuestaComandoIPC> {
     if (!esComandoLucesValido(cargaUtil)) {
       const mensajeError =
-        'Carga útil IPC inválida. Se requiere un comando válido de intensidad, color o cue.';
+        'Carga útil IPC inválida. Se requiere un comando válido de intensidad, color, cue o programador.';
       console.warn(`[Main] ${mensajeError}`, cargaUtil);
       return this.crearRespuesta(false, null, mensajeError);
     }
@@ -221,7 +221,9 @@ class ControladorPrincipalMA2 {
         );
       }
 
-      console.info(`[Main -> MA2] Comando entregado al socket: ${comandoMA2.trim()}`);
+      console.info(
+        `[Main -> MA2] Comando entregado al socket: ${comandoMA2.trim().replace(/\r?\n/g, ' -> ')}`
+      );
       return this.crearRespuesta(true, comandoMA2, 'Comando entregado a Telnet; ejecución física no confirmada.');
     } catch (error: unknown) {
       const detalle = error instanceof Error ? error.message : String(error);

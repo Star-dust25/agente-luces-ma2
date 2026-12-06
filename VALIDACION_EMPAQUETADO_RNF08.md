@@ -124,3 +124,13 @@ Se comprobaron ambos `package.json`: la raíz conserva `name: agente-luces-ma2`,
 | `onnxruntime_binding.node` | 298848 |
 
 No hay entradas Darwin, Linux ni `win32/arm64` en el índice ASAR ni archivos de esas plataformas en el directorio ONNX desempaquetado. `@img/sharp-win32-x64` permanece en el paquete. La distribución observada coincide con los filtros esperados. Esta inspección no prueba el arranque del instalador nuevo ni una inferencia Whisper real desde él; ambas requieren validación manual.
+
+## Corrida final de empaquetado Hito 4 — 2026-12-06
+
+Tras integrar las teclas hardware de `GRUPOS` (`@phosphor-icons/react` `^2.1.10` empaquetado localmente en `frontend/dist/assets/index-CcV5VBo_.js`, 100 % offline y sin CDNs), la sincronización de selección (`ClearSelection` + `Group X`) y el botón `Liberar` (`ClearAll`), se regeneró el instalador NSIS x64:
+
+- `npm run dist:win` finalizó con código `0` y sin advertencia de `"author"`.
+- **Archivo generado:** `release/ClauCode-Lights-1.0.0-x64.exe`
+- **Tamaño exacto:** **173826635 bytes** (**165.773997 MiB**; reducción de **56.206003 MiB / 25.3203 %** frente a la referencia histórica de `221.98 MiB`)
+- **SHA-256:** `1110790ECDBD9DA8E4DDCE6355EA692FD8003F3B1C119E4038EFB80A3F7E6E4A`
+- **Binarios nativos desempaquetados (`release/win-unpacked/resources/app.asar.unpacked/node_modules/onnxruntime-node/bin/napi-v6`):** directorio único `\win32\x64` con los cinco binarios esperados (`DirectML.dll` 18527584 bytes, `dxcompiler.dll` 17986360 bytes, `dxil.dll` 1508664 bytes, `onnxruntime.dll` 28754232 bytes y `onnxruntime_binding.node` 298848 bytes), sin presencia de `darwin`, `linux` ni `win32/arm64`. La instalación y ejecución del `.exe` en un equipo limpio permanecen pendientes de verificación manual.

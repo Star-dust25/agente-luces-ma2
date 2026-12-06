@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { BarraComandosConsola, type EstadoVozCabina } from './componentes/BarraComandosConsola';
+import { BarraSuperiorConsola, type InfoEstadoConexionUI } from './componentes/BarraSuperiorConsola';
+import {
+  ColumnaDerechaConsola,
+  type NivelLogCabina,
+  type RegistroLogCabina,
+} from './componentes/ColumnaDerechaConsola';
+import { GrillaCanalesGrupo } from './componentes/GrillaCanalesGrupo';
 import { ModalAjustes } from './componentes/ModalAjustes';
-import { RuedaColores } from './componentes/RuedaColores';
+import { PanelControlSeleccion } from './componentes/PanelControlSeleccion';
 import {
   CATALOGO_COLORES,
   CATALOGO_GRUPOS,
@@ -9,11 +17,15 @@ import {
   type DefinicionColorMA2,
   type ResultadoInterpretacion,
 } from './diccionario/TraductorLuces';
-import { bloqueoDeSeguridadCompuesto } from './seguridadComandos';
+import {
+  bloqueoDeSeguridad,
+  bloqueoDeSeguridadCompuesto,
+} from './seguridadComandos';
 import { GrabadoraVozCabina } from './servicios/capturaAudio';
 import {
-  alternarSeleccionGrupo,
   capturarInstantaneaAfectados,
+  construirComandoLiberarProgramador,
+  construirComandoSeleccionGrupos,
   construirComandosColorSeleccion,
   construirComandosIntensidadSeleccion,
   construirComandosRestauracion,
@@ -21,6 +33,7 @@ import {
   expandirIdsGrupo,
   formatearResumenSeleccion,
   registrarPasoDeshacer,
+  restablecerEstadoManualGrupos,
   type InstantaneaGrupo,
   type PasoDeshacer,
 } from './servicios/operacionesCabina';
@@ -31,23 +44,9 @@ import type {
   RespuestaComandoIPC,
 } from './tipos/ipc';
 
-type NivelLog = 'info' | 'exito' | 'advertencia' | 'error';
-type EstadoVoz = 'inactivo' | 'escuchando' | 'transcribiendo';
-
-interface RegistroLog {
-  readonly id: string;
-  readonly hora: string;
-  readonly nivel: NivelLog;
-  readonly titulo: string;
-  readonly detalleEntrega?: string;
-  readonly sintaxisMA2: string | null;
-  readonly comandosPayload: readonly ComandoLuces[];
-  readonly textoOriginal: string | null;
-}
-
 interface AvisoCritico {
   readonly id: string;
-  readonly nivel: NivelLog;
+  readonly nivel: NivelLogCabina;
   readonly mensaje: string;
   readonly duracionMs: number;
 }
@@ -85,64 +84,47 @@ const EJEMPLOS_RAPIDOS = [
   'Frontales 100% y contras 0%',
 ] as const;
 
-const NIVELES_RAPIDOS = [0, 25, 50, 75, 100] as const;
-
-const TECLAS_SLIDER_CONFIRMACION: ReadonlySet<string> = new Set([
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowUp',
-  'ArrowDown',
-  'Home',
-  'End',
-  'PageUp',
-  'PageDown',
-]);
-
 function etiquetaEstadoConexion(
-  estado: EstadoConexionMA2 | 'WEB',
+  estado: EstadoConexionMA2 | 'SIN_PUENTE_WEB',
   host: string,
   puerto: number
-): {
-  texto: string;
-  clase: string;
-  detalle: string;
-} {
+): InfoEstadoConexionUI {
   switch (estado) {
     case 'AUTENTICADO':
       return {
         texto: 'Conectado',
-        clase: 'badge-estado-exito',
+        variante: 'exito',
         detalle: `Sesión Telnet autenticada en GrandMA2 (${host}:${puerto})`,
       };
     case 'CONECTADO':
       return {
         texto: 'Autenticando...',
-        clase: 'badge-estado-ambar',
+        variante: 'ambar',
         detalle: `Socket TCP conectado a ${host}:${puerto}, autenticando sesión...`,
       };
     case 'CONECTANDO':
       return {
         texto: 'Conectando...',
-        clase: 'badge-estado-ambar',
+        variante: 'ambar',
         detalle: `Conectando con GrandMA2 en ${host}:${puerto}...`,
       };
     case 'RECONECTANDO':
       return {
         texto: 'Reconectando...',
-        clase: 'badge-estado-ambar',
+        variante: 'ambar',
         detalle: `Reintentando conexión con GrandMA2 (${host}:${puerto})...`,
       };
-    case 'WEB':
+    case 'SIN_PUENTE_WEB':
       return {
-        texto: 'Modo prueba',
-        clase: 'badge-estado-ambar',
-        detalle: 'Simulador web local sin conexión TCP real',
+        texto: 'Vista navegador',
+        variante: 'error',
+        detalle: 'Vista abierta fuera de Electron (usa la ventana de Electron para conectar Telnet)',
       };
     case 'ERROR':
     case 'DESCONECTADO':
       return {
         texto: 'Sin conexión',
-        clase: 'badge-estado-error',
+        variante: 'error',
         detalle: `Sin conexión Telnet con GrandMA2 (${host}:${puerto})`,
       };
   }
@@ -188,8 +170,8 @@ function crearMapaGruposDesdeConfig(
 
 function posicionarMenu(x: number, y: number): { left: number; top: number } {
   return {
-    left: Math.min(x, Math.max(16, window.innerWidth - 224)),
-    top: Math.min(y, Math.max(16, window.innerHeight - 410)),
+    left: Math.min(x, Math.max(12, window.innerWidth - 228)),
+    top: Math.min(y, Math.max(12, window.innerHeight - 420)),
   };
 }
 
@@ -208,6 +190,12 @@ function construirSintaxisDesdePayload(payload: ComandoLuces): string {
       default:
         return `Go Executor ${exec}`;
     }
+  }
+
+  if (payload.tipo === 'programador') {
+    return payload.accion === 'liberar'
+      ? 'ClearAll'
+      : `ClearSelection ; Group ${payload.grupo}`;
   }
 
   if (payload.tipo === 'color') {
@@ -235,12 +223,12 @@ export default function App() {
   );
   const [gruposSeleccionados, setGruposSeleccionados] = useState<readonly string[]>(['1']);
   const [valorSlider, setValorSlider] = useState<number>(0);
-  const [estadoConexion, setEstadoConexion] = useState<EstadoConexionMA2 | 'WEB'>(
-    esElectron ? 'CONECTANDO' : 'WEB'
+  const [estadoConexion, setEstadoConexion] = useState<EstadoConexionMA2 | 'SIN_PUENTE_WEB'>(
+    esElectron ? 'CONECTANDO' : 'SIN_PUENTE_WEB'
   );
-  const [cargando, setCargando] = useState<boolean>(true);
-  const [enviando, setEnviando] = useState<boolean>(false);
-  const [logs, setLogs] = useState<RegistroLog[]>([]);
+  const [sincronizando, setSincronizando] = useState<boolean>(false);
+  const [enviandoTexto, setEnviandoTexto] = useState<boolean>(false);
+  const [logs, setLogs] = useState<RegistroLogCabina[]>([]);
   const [avisoActivo, setAvisoActivo] = useState<AvisoCritico | null>(null);
   const [menu, setMenu] = useState<MenuContextual | null>(null);
   const [confirmandoBlackout, setConfirmandoBlackout] = useState<boolean>(false);
@@ -250,7 +238,7 @@ export default function App() {
   const [borradorTemporal, setBorradorTemporal] = useState<string>('');
   const [sugerenciasOcultas, setSugerenciasOcultas] = useState<boolean>(false);
 
-  const [estadoVoz, setEstadoVoz] = useState<EstadoVoz>('inactivo');
+  const [estadoVoz, setEstadoVoz] = useState<EstadoVozCabina>('inactivo');
   const [nivelVoz, setNivelVoz] = useState<number>(0);
   const [progresoVoz, setProgresoVoz] = useState<string | null>(null);
   const [errorVozReciente, setErrorVozReciente] = useState<string | null>(null);
@@ -262,9 +250,12 @@ export default function App() {
   const configuracionRef = useRef<ConfiguracionSistemaMA2>(configuracion);
   configuracionRef.current = configuracion;
 
+  const estadoConexionRef = useRef<EstadoConexionMA2 | 'SIN_PUENTE_WEB'>(estadoConexion);
+  estadoConexionRef.current = estadoConexion;
+
   const grabadoraRef = useRef<GrabadoraVozCabina | null>(null);
   const inicioPresionMicRef = useRef<number | null>(null);
-  const estadoVozRef = useRef<EstadoVoz>(estadoVoz);
+  const estadoVozRef = useRef<EstadoVozCabina>(estadoVoz);
   estadoVozRef.current = estadoVoz;
 
   const timerAvisoRef = useRef<number | null>(null);
@@ -274,7 +265,6 @@ export default function App() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const botonRuedaRef = useRef<HTMLButtonElement | null>(null);
   const atajosRef = useRef<HTMLDivElement | null>(null);
-  const sliderArrastrandoRef = useRef<boolean>(false);
   const ultimoSliderConfirmadoRef = useRef<{ clave: string; valor: number; instante: number } | null>(null);
   const enviandoRef = useRef(false);
   const ultimoIntentoRef = useRef<{ clave: string; instante: number } | null>(null);
@@ -356,13 +346,42 @@ export default function App() {
     setGrupos((prev) => crearMapaGruposDesdeConfig(config, prev));
   }, []);
 
-  const seleccionarGrupos = useCallback((nuevosIds: readonly string[]) => {
-    setGruposSeleccionados(nuevosIds);
-    const idReferencia = nuevosIds[0];
+  const sincronizarSeleccionConsola = useCallback(async (ids: readonly string[]) => {
+    if (window.api === undefined || estadoConexionRef.current !== 'AUTENTICADO') {
+      return;
+    }
+
+    const comando = construirComandoSeleccionGrupos(ids, configuracionRef.current.grupos.length);
+    if (comando === null || bloqueoDeSeguridad(comando) !== null) {
+      return;
+    }
+
+    try {
+      const respuesta = await window.api.enviarComandoLuces(comando);
+      setEstadoConexion(respuesta.estadoConexion);
+    } catch {
+      // Sincronización silenciosa de selección: no ensucia Actividad ni muestra banners
+    }
+  }, []);
+
+  const seleccionarGrupos = useCallback(
+    (nuevosIds: readonly string[]) => {
+      setGruposSeleccionados(nuevosIds);
+      const idReferencia = nuevosIds[0];
+      if (idReferencia !== undefined && gruposRef.current[idReferencia] !== undefined) {
+        setValorSlider(gruposRef.current[idReferencia].intensidad);
+      }
+      void sincronizarSeleccionConsola(nuevosIds);
+    },
+    [sincronizarSeleccionConsola]
+  );
+
+  const sincronizarSliderConSeleccion = useCallback(() => {
+    const idReferencia = gruposSeleccionados[0];
     if (idReferencia !== undefined && gruposRef.current[idReferencia] !== undefined) {
       setValorSlider(gruposRef.current[idReferencia].intensidad);
     }
-  }, []);
+  }, [gruposSeleccionados]);
 
   const cerrarAviso = useCallback(() => {
     if (timerAvisoRef.current !== null) {
@@ -373,7 +392,7 @@ export default function App() {
     setAvisoActivo(null);
   }, []);
 
-  const lanzarAviso = useCallback((nivel: NivelLog, mensaje: string) => {
+  const lanzarAviso = useCallback((nivel: NivelLogCabina, mensaje: string) => {
     if (timerAvisoRef.current !== null) {
       window.clearTimeout(timerAvisoRef.current);
       timerAvisoRef.current = null;
@@ -412,35 +431,35 @@ export default function App() {
     }, restante);
   }, [avisoActivo]);
 
-  const registrarLog = useCallback((item: Omit<RegistroLog, 'id' | 'hora'>) => {
+  const registrarLog = useCallback((item: Omit<RegistroLogCabina, 'id' | 'hora'>) => {
     setLogs((prev) => [{ ...item, id: crearId('log'), hora: horaActual() }, ...prev.slice(0, 29)]);
   }, []);
 
   const sincronizar = useCallback(
     async (notificar = false) => {
-      setCargando(true);
+      setSincronizando(true);
       try {
         if (window.api !== undefined) {
           const [estado, configPersistida] = await Promise.all([
             window.api.obtenerEstadoConexion(),
             window.api.obtenerConfiguracion(),
-            new Promise<void>((r) => window.setTimeout(r, 320)),
           ]);
           setEstadoConexion(estado);
-          aplicarConfiguracionEnMemoria(configPersistida);
+          if (configPersistida !== null && configPersistida !== undefined) {
+            aplicarConfiguracionEnMemoria(configPersistida);
+          }
           if (notificar && (estado === 'ERROR' || estado === 'DESCONECTADO')) {
             lanzarAviso('error', 'Sin conexión Telnet con GrandMA2');
           }
         } else {
-          await new Promise<void>((r) => window.setTimeout(r, 320));
-          setEstadoConexion('WEB');
+          setEstadoConexion('SIN_PUENTE_WEB');
         }
       } catch {
         if (notificar) {
           lanzarAviso('error', 'No se pudo reconectar con la consola');
         }
       } finally {
-        setCargando(false);
+        setSincronizando(false);
       }
     },
     [aplicarConfiguracionEnMemoria, lanzarAviso]
@@ -523,6 +542,18 @@ export default function App() {
         return;
       }
 
+      if (payload.tipo === 'programador') {
+        if (payload.accion === 'liberar') {
+          setGrupos((prev) => {
+            const copia = restablecerEstadoManualGrupos(prev);
+            gruposRef.current = copia;
+            return copia;
+          });
+          setValorSlider(0);
+        }
+        return;
+      }
+
       const ids = expandirIdsGrupo(payload.grupo);
       setGrupos((prev) => {
         const copia = { ...prev };
@@ -547,6 +578,7 @@ export default function App() {
             };
           }
         }
+        gruposRef.current = copia;
         return copia;
       });
 
@@ -588,12 +620,14 @@ export default function App() {
       if (
         registrarDeshacer &&
         ultimoIntentoRef.current?.clave === clave &&
-        ahora - ultimoIntentoRef.current.instante < 450
+        ahora - ultimoIntentoRef.current.instante < 220
       ) {
         return false;
       }
 
-      const comandosConGrupos = comandos.filter((c) => c.tipo !== 'cue');
+      const comandosConGrupos = comandos.filter(
+        (c) => c.tipo !== 'cue' && c.tipo !== 'programador'
+      );
       const instantaneaPrevia =
         registrarDeshacer && comandosConGrupos.length > 0
           ? capturarInstantaneaAfectados(gruposRef.current, comandosConGrupos)
@@ -601,7 +635,6 @@ export default function App() {
 
       ultimoIntentoRef.current = { clave, instante: ahora };
       enviandoRef.current = true;
-      setEnviando(true);
 
       const sintaxisEnviadas: string[] = [];
       let falloEnvio = false;
@@ -666,7 +699,6 @@ export default function App() {
               break;
             }
           } else {
-            await new Promise<void>((r) => window.setTimeout(r, 140));
             actualizarEstadoGrupoLocal(payload, colorOpcional);
             sintaxisEnviadas.push(sintaxisEsperada);
             registrarLog({
@@ -707,7 +739,6 @@ export default function App() {
         return !falloEnvio;
       } finally {
         enviandoRef.current = false;
-        setEnviando(false);
       }
     },
     [actualizarEstadoGrupoLocal, lanzarAviso, registrarLog]
@@ -727,20 +758,25 @@ export default function App() {
           ? `${res.etiquetaAccion} (${res.comandosPayload.length})`
           : `${res.etiquetaAccion} · ${res.etiquetaGrupo}`;
 
-      const exitoEnvio = await despacharLoteComandos(res.comandosPayload, titulo, {
-        textoOriginal: res.textoOriginal,
-      });
-
-      if (exitoEnvio && res.textoOriginal.length > 0) {
-        setHistorialOrdenes((prev) => {
-          if (prev[0] === res.textoOriginal) {
-            return prev;
-          }
-          return [res.textoOriginal, ...prev.slice(0, 24)];
+      setEnviandoTexto(true);
+      try {
+        const exitoEnvio = await despacharLoteComandos(res.comandosPayload, titulo, {
+          textoOriginal: res.textoOriginal,
         });
-        setIndiceHistorial(-1);
-        setBorradorTemporal('');
-        setSugerenciasOcultas(true);
+
+        if (exitoEnvio && res.textoOriginal.length > 0) {
+          setHistorialOrdenes((prev) => {
+            if (prev[0] === res.textoOriginal) {
+              return prev;
+            }
+            return [res.textoOriginal, ...prev.slice(0, 24)];
+          });
+          setIndiceHistorial(-1);
+          setBorradorTemporal('');
+          setSugerenciasOcultas(true);
+        }
+      } finally {
+        setEnviandoTexto(false);
       }
     },
     [despacharLoteComandos, lanzarAviso]
@@ -855,7 +891,6 @@ export default function App() {
     }
     const duracionPresion = Date.now() - inicioPresionMicRef.current;
     inicioPresionMicRef.current = null;
-    // Si mantuvo presionado >= 320 ms funciona como Push-to-Talk al soltar
     if (duracionPresion >= 320 && estadoVozRef.current === 'escuchando') {
       void detenerYTranscribirVoz();
     }
@@ -961,15 +996,7 @@ export default function App() {
       const nombre = g?.nombre ?? `Grupo ${idGrupo}`;
       const accion = porcentaje === 0 ? 'apagar' : porcentaje === 100 ? 'encender' : 'ajustar';
 
-      if (
-        idGrupo !== `1 thru ${catalogoGruposActual.length}` &&
-        gruposSeleccionados.length === 1 &&
-        gruposSeleccionados[0] === idGrupo
-      ) {
-        setValorSlider(porcentaje);
-      }
-
-      await despacharLoteComandos(
+      const exito = await despacharLoteComandos(
         [{ accion, grupo: idGrupo, valor: String(porcentaje), tipo: 'intensidad' }],
         esBlackout ? 'Blackout general' : `${nombre} al ${porcentaje}%`,
         {
@@ -977,9 +1004,21 @@ export default function App() {
           esBlackout,
         }
       );
+
+      if (!exito) {
+        sincronizarSliderConSeleccion();
+      }
     },
-    [catalogoGruposActual.length, despacharLoteComandos, grupos, gruposSeleccionados]
+    [despacharLoteComandos, grupos, sincronizarSliderConSeleccion]
   );
+
+  const ejecutarLiberarProgramador = useCallback(async () => {
+    const comando = construirComandoLiberarProgramador();
+    await despacharLoteComandos([comando], 'Programador liberado (ClearAll)', {
+      textoOriginal: 'Liberar programador (ClearAll)',
+      registrarDeshacer: false,
+    });
+  }, [despacharLoteComandos]);
 
   const aplicarIntensidadSeleccion = useCallback(
     async (porcentaje: number) => {
@@ -989,11 +1028,20 @@ export default function App() {
         catalogoGruposActual.length
       );
       setValorSlider(porcentaje);
-      await despacharLoteComandos(comandos, `${resumenSeleccion.titulo} al ${porcentaje}%`, {
+      const exito = await despacharLoteComandos(comandos, `${resumenSeleccion.titulo} al ${porcentaje}%`, {
         textoOriginal: `${resumenSeleccion.titulo} al ${porcentaje}%`,
       });
+      if (!exito) {
+        sincronizarSliderConSeleccion();
+      }
     },
-    [catalogoGruposActual.length, despacharLoteComandos, gruposSeleccionados, resumenSeleccion.titulo]
+    [
+      catalogoGruposActual.length,
+      despacharLoteComandos,
+      gruposSeleccionados,
+      resumenSeleccion.titulo,
+      sincronizarSliderConSeleccion,
+    ]
   );
 
   const confirmarValorSlider = useCallback(
@@ -1005,7 +1053,7 @@ export default function App() {
         ultimo !== null &&
         ultimo.clave === claveSeleccion &&
         ultimo.valor === nuevoValor &&
-        ahora - ultimo.instante < 280
+        ahora - ultimo.instante < 240
       ) {
         return;
       }
@@ -1098,6 +1146,7 @@ export default function App() {
         for (const estadoPrevio of ultimoPaso.estadosPrevios) {
           copia[estadoPrevio.id] = { ...estadoPrevio };
         }
+        gruposRef.current = copia;
         return copia;
       });
 
@@ -1128,7 +1177,7 @@ export default function App() {
         } else {
           aplicarConfiguracionEnMemoria(nuevaConfig);
           setModalAjustesAbierto(false);
-          lanzarAviso('info', 'Ajustes aplicados en vista web');
+          lanzarAviso('info', 'Ajustes aplicados en vista local');
         }
       } finally {
         setGuardandoAjustes(false);
@@ -1168,6 +1217,13 @@ export default function App() {
     inputRef.current?.focus();
   };
 
+  const limpiarOrdenTexto = () => {
+    setOrden('');
+    setIndiceHistorial(-1);
+    setBorradorTemporal('');
+    setSugerenciasOcultas(true);
+  };
+
   const manejarTecladoOrden = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -1177,10 +1233,7 @@ export default function App() {
 
     if (e.key === 'Escape') {
       e.preventDefault();
-      setOrden('');
-      setIndiceHistorial(-1);
-      setBorradorTemporal('');
-      setSugerenciasOcultas(true);
+      limpiarOrdenTexto();
       setMenu(null);
       return;
     }
@@ -1242,661 +1295,95 @@ export default function App() {
     configuracion.conexion.host,
     configuracion.conexion.puerto
   );
-  const colorRellenoSlider = colorActivoSeleccion.hex ?? '#e61e32';
-  const estiloSlider = {
-    '--porcentaje-slider': `${valorSlider}%`,
-    '--color-relleno-slider': colorRellenoSlider,
-  } as React.CSSProperties;
 
   return (
     <div className="lienzo" data-tema={configuracion.interfaz.tema}>
-      <div className="resplandor-carmesi" aria-hidden="true" />
+      <BarraSuperiorConsola
+        sincronizando={sincronizando}
+        infoEstado={infoEstado}
+        atajosAbiertos={atajosAbiertos}
+        confirmandoBlackout={confirmandoBlackout}
+        atajosRef={atajosRef}
+        alAlternarAtajos={setAtajosAbiertos}
+        alReconectar={() => void sincronizar(true)}
+        alAbrirAjustes={() => setModalAjustesAbierto(true)}
+        alAccionarBlackout={manejarBlackout}
+      />
 
-      <div className="contenedor">
-        {/* Cabecera minimalista */}
-        <header className="cabecera glass">
-          <div className="marca">
-            <span className="marca-punto" aria-hidden="true" />
-            <h1>GrandMA2</h1>
-          </div>
+      <div className="mesa-trabajo">
+        <main className="columna-mesa">
+          <GrillaCanalesGrupo
+            catalogoGrupos={catalogoGruposActual}
+            grupos={grupos}
+            gruposSeleccionados={gruposSeleccionados}
+            todosSeleccionados={todosSeleccionados}
+            alSeleccionarGrupos={seleccionarGrupos}
+            alAlternarGrupoRapido={(id, pct) => void accionRapidaGrupo(id, pct)}
+            alLiberarProgramador={() => void ejecutarLiberarProgramador()}
+            alAbrirMenuGrupo={abrirMenuGrupo}
+          />
 
-          <div className="cabecera-derecha">
-            {cargando ? (
-              <span className="skeleton skeleton-badge" aria-label="Cargando estado" />
-            ) : (
-              <span
-                className={`badge ${infoEstado.clase}`}
-                role="status"
-                title={infoEstado.detalle}
-              >
-                <span className="indicador-estado" />
-                {infoEstado.texto}
-              </span>
-            )}
+          <PanelControlSeleccion
+            resumenSeleccion={resumenSeleccion}
+            grupos={grupos}
+            gruposSeleccionados={gruposSeleccionados}
+            valorSlider={valorSlider}
+            catalogoColores={catalogoColoresActual}
+            colorActivoSeleccion={colorActivoSeleccion}
+            ruedaAbierta={ruedaAbierta}
+            botonRuedaRef={botonRuedaRef}
+            tema={configuracion.interfaz.tema}
+            ruedaDisponible={
+              gruposSeleccionados.length > 0 &&
+              (estadoConexion === 'AUTENTICADO' || estadoConexion === 'SIN_PUENTE_WEB')
+            }
+            motivoRuedaNoDisponible="Conecta y autentica MA2 para aplicar el preset."
+            alCambiarValorSlider={setValorSlider}
+            alConfirmarValorSlider={confirmarValorSlider}
+            alAplicarIntensidadRapida={(pct) => void aplicarIntensidadSeleccion(pct)}
+            alAplicarColor={aplicarColorSeleccion}
+            alAlternarRueda={setRuedaAbierta}
+          />
 
-            <button
-              type="button"
-              className="btn-fantasma"
-              onClick={() => setModalAjustesAbierto(true)}
-            >
-              Ajustes
-            </button>
-            <button
-              type="button"
-              className="btn-fantasma btn-sincronizar"
-              onClick={() => void sincronizar(true)}
-              disabled={cargando}
-              aria-label="Reconectar consola"
-              title="Reconectar consola"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                <path d="M16 16h5v5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className={`btn-carmesi-borde${confirmandoBlackout ? ' armado' : ''}`}
-              onClick={manejarBlackout}
-              disabled={enviando}
-              title="Doble clic rápido para ejecutar apagón general"
-            >
-              {confirmandoBlackout ? '¿Confirmar Blackout?' : 'Blackout'}
-            </button>
-          </div>
-        </header>
-
-        {/* Tira de grupos G1–G6 + Todos con monitor visual */}
-        <section className="tira-grupos" aria-label="Grupos de luces">
-          {cargando
-            ? Array.from({ length: 7 }).map((_, i) => (
-                <div key={i} className="pastilla-grupo glass" aria-hidden="true">
-                  <span className="skeleton skeleton-linea" />
-                </div>
-              ))
-            : (
-                <>
-                  {catalogoGruposActual.map((g) => {
-                    const estado = grupos[g.id];
-                    const intensidad = estado?.intensidad ?? 0;
-                    const encendido = intensidad > 0;
-                    const seleccionado = gruposSeleccionados.includes(g.id);
-                    const colorMonitor = estado?.colorHex ?? '#e61e32';
-
-                    return (
-                      <div
-                        key={g.id}
-                        className={`pastilla-grupo glass${encendido ? ' encendido' : ''}${seleccionado ? ' seleccionada' : ''}`}
-                        onClick={(e) => {
-                          const multiseleccion = e.ctrlKey || e.metaKey;
-                          seleccionarGrupos(
-                            alternarSeleccionGrupo(gruposSeleccionados, g.id, multiseleccion)
-                          );
-                        }}
-                        onDoubleClick={() => void accionRapidaGrupo(g.id, encendido ? 0 : 100)}
-                        onContextMenu={(e) => abrirMenuGrupo(e, g.id)}
-                        role="button"
-                        tabIndex={0}
-                        title="Clic: seleccionar · Ctrl+Clic: multi-selección · Doble clic o %: alternar 0% / 100%"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            seleccionarGrupos(
-                              alternarSeleccionGrupo(
-                                gruposSeleccionados,
-                                g.id,
-                                e.ctrlKey || e.metaKey
-                              )
-                            );
-                          }
-                        }}
-                      >
-                        <div className="pastilla-fila-superior">
-                          <span className="pastilla-id">G{g.id}</span>
-                          <div className="pastilla-indicadores">
-                            {estado?.colorHex !== null && estado?.colorHex !== undefined && (
-                              <span
-                                className="pastilla-punto-color"
-                                style={{ backgroundColor: estado.colorHex }}
-                                title={estado.colorNombre ?? 'Color aplicado'}
-                              />
-                            )}
-                            <button
-                              type="button"
-                              className={`badge badge-toggle ${encendido ? 'badge-activo' : 'badge-sutil'}`}
-                              title={`Alternar ${g.nombre} entre 0% y 100%`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void accionRapidaGrupo(g.id, encendido ? 0 : 100);
-                              }}
-                            >
-                              {intensidad}%
-                            </button>
-                          </div>
-                        </div>
-
-                        <span className="pastilla-nombre">{estado?.nombre ?? g.nombre}</span>
-
-                        <span className="pastilla-monitor-pista" aria-hidden="true">
-                          <span
-                            className="pastilla-monitor-barra"
-                            style={{
-                              width: `${intensidad}%`,
-                              backgroundColor: colorMonitor,
-                            }}
-                          />
-                        </span>
-                      </div>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    className={`pastilla-grupo pastilla-todos glass${todosSeleccionados ? ' seleccionada' : ''}`}
-                    onClick={() => seleccionarGrupos(catalogoGruposActual.map((g) => g.id))}
-                    title={`Seleccionar todos los grupos G1–G${catalogoGruposActual.length} (Alt + 0)`}
-                  >
-                    <span className="pastilla-id">G1–G{catalogoGruposActual.length}</span>
-                    <span className="pastilla-nombre">Todos</span>
-                  </button>
-                </>
-              )}
-        </section>
-
-        {/* Barra contextual de control rápido a 1 clic vinculada a la selección */}
-        <section className="barra-control-rapido glass" aria-label="Control rápido de selección">
-          <div className="control-grupo-etiqueta">
-            <span className="badge badge-activo">{resumenSeleccion.badge}</span>
-            <span className="control-grupo-nombre">{resumenSeleccion.titulo}</span>
-          </div>
-
-          <div className="control-intensidades" role="group" aria-label="Niveles rápidos">
-            {NIVELES_RAPIDOS.map((nivel) => {
-              const nivelCoincide =
-                gruposSeleccionados.length > 0 &&
-                gruposSeleccionados.every((id) => grupos[id]?.intensidad === nivel);
-              return (
-                <button
-                  key={nivel}
-                  type="button"
-                  className={`chip-nivel${nivelCoincide ? ' activo' : ''}`}
-                  disabled={enviando}
-                  onClick={() => void aplicarIntensidadSeleccion(nivel)}
-                >
-                  {nivel}%
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="control-slider">
-            <input
-              type="range"
-              className="slider-carmesi"
-              style={estiloSlider}
-              min={0}
-              max={100}
-              step={1}
-              value={valorSlider}
-              aria-label={`Intensidad de ${resumenSeleccion.titulo}`}
-              onPointerDown={(e) => {
-                sliderArrastrandoRef.current = true;
-                e.currentTarget.setPointerCapture(e.pointerId);
-              }}
-              onChange={(e) => setValorSlider(Number(e.target.value))}
-              onPointerUp={(e) => {
-                if (!sliderArrastrandoRef.current) {
-                  return;
-                }
-                sliderArrastrandoRef.current = false;
-                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                  e.currentTarget.releasePointerCapture(e.pointerId);
-                }
-                const valorFinal = Number(e.currentTarget.value);
-                setValorSlider(valorFinal);
-                confirmarValorSlider(valorFinal);
-              }}
-              onPointerCancel={(e) => {
-                if (!sliderArrastrandoRef.current) {
-                  return;
-                }
-                sliderArrastrandoRef.current = false;
-                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                  e.currentTarget.releasePointerCapture(e.pointerId);
-                }
-                const valorFinal = Number(e.currentTarget.value);
-                setValorSlider(valorFinal);
-                confirmarValorSlider(valorFinal);
-              }}
-              onKeyUp={(e) => {
-                if (TECLAS_SLIDER_CONFIRMACION.has(e.key)) {
-                  confirmarValorSlider(Number(e.currentTarget.value));
-                }
-              }}
-            />
-            <span className="slider-valor">{valorSlider}%</span>
-          </div>
-
-          <div className="control-colores-contenedor">
-            <div className="control-colores" role="group" aria-label="Colores RF-05">
-              {catalogoColoresActual.map((color) => {
-                const colorActivo = colorActivoSeleccion.preset === color.preset;
-                return (
-                  <button
-                    key={color.id}
-                    type="button"
-                    className={`punto-color-rapido${colorActivo ? ' activo' : ''}`}
-                    style={{ backgroundColor: color.hex }}
-                    title={`${color.nombre} (${color.preset})`}
-                    aria-label={`Aplicar ${color.nombre} a ${resumenSeleccion.titulo}`}
-                    disabled={enviando}
-                    onClick={() => void aplicarColorSeleccion(color)}
-                  />
-                );
-              })}
-            </div>
-            {colorActivoSeleccion.nombre !== null && (
-              <span className="color-activo-etiqueta">
-                {colorActivoSeleccion.nombre}
-              </span>
-            )}
-            <div className="rueda-anclaje">
-              <button
-                ref={botonRuedaRef}
-                type="button"
-                className={`chip-nivel rueda-abrir${ruedaAbierta ? ' activo' : ''}`}
-                aria-expanded={ruedaAbierta}
-                aria-haspopup="dialog"
-                aria-controls={ruedaAbierta ? 'rueda-colores-panel' : undefined}
-                aria-label="Abrir selector circular de colores"
-                onClick={() => setRuedaAbierta((abierta) => !abierta)}
-              >
-                Rueda
-              </button>
-              {ruedaAbierta && (
-                <RuedaColores
-                  ancla={botonRuedaRef.current}
-                  tema={configuracion.interfaz.tema}
-                  colores={catalogoColoresActual}
-                  colorInicial={colorActivoSeleccion.hex}
-                  gruposDestino={resumenSeleccion.titulo}
-                  disponible={!enviando && gruposSeleccionados.length > 0 && (estadoConexion === 'AUTENTICADO' || estadoConexion === 'WEB')}
-                  motivoNoDisponible={enviando ? 'Hay un envío en curso.' : 'Conecta y autentica MA2 para aplicar el preset.'}
-                  alAplicar={aplicarColorSeleccion}
-                  alCerrar={(motivo) => {
-                    setRuedaAbierta(false);
-                    if (motivo !== 'fuera') botonRuedaRef.current?.focus();
-                  }}
-                />
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Bloque compacto de Escenas / Cues (RF-07) */}
-        <section className="barra-cues glass" aria-label="Control de escenas y cues">
-          <div className="cues-identidad">
-            <span
-              className="cues-titulo"
-              title={`Executor activo: ${configuracion.executorPorDefecto}`}
-            >
-              Escenas
-            </span>
-          </div>
-
-          <div className="cues-controles">
-            <button
-              type="button"
-              className="chip-nivel"
-              disabled={enviando}
-              onClick={() => void ejecutarAccionCue('anterior')}
-              title={`Retroceder escena (Executor ${configuracion.executorPorDefecto})`}
-            >
-              ◀ Anterior
-            </button>
-            <button
-              type="button"
-              className="chip-nivel activo"
-              disabled={enviando}
-              onClick={() => void ejecutarAccionCue('siguiente')}
-              title={`Siguiente escena (Executor ${configuracion.executorPorDefecto})`}
-            >
-              ▶ Siguiente
-            </button>
-
-            <div className="cue-salto-directo">
-              <label htmlFor="cue-numero" className="texto-gris">
-                Escena
-              </label>
-              <input
-                id="cue-numero"
-                type="text"
-                inputMode="decimal"
-                className="input-cue-compacto"
-                aria-label="Número de escena"
-                value={cueNumeroInput}
-                onChange={(e) => setCueNumeroInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    void ejecutarAccionCue('ir_cue');
-                  }
-                }}
-                placeholder="3 o 2.5"
-              />
-              <button
-                type="button"
-                className="chip-nivel"
-                disabled={enviando || cueNumeroInput.trim().length === 0}
-                onClick={() => void ejecutarAccionCue('ir_cue')}
-              >
-                Ir
-              </button>
-            </div>
-
-            <button
-              type="button"
-              className="btn-carmesi-borde"
-              disabled={enviando}
-              onClick={() => void ejecutarAccionCue('detener')}
-              title={`Detener secuencia (Executor ${configuracion.executorPorDefecto})`}
-            >
-              ⏹ Detener
-            </button>
-          </div>
-        </section>
-
-        {/* Área principal de 2 columnas */}
-        <main className="espacio-principal">
-          {/* Columna izquierda: Orden de Iluminación + Voz offline */}
-          <section className="panel glass">
-            <div className="panel-titulo">
-              <h2>Orden de Iluminación</h2>
-              <div
-                className="atajos-contenedor"
-                ref={atajosRef}
-                onMouseEnter={() => setAtajosAbiertos(true)}
-                onMouseLeave={() => setAtajosAbiertos(false)}
-              >
-                <button
-                  type="button"
-                  className={`btn-atajos${atajosAbiertos ? ' activo' : ''}`}
-                  aria-label="Ver atajos de teclado"
-                  aria-expanded={atajosAbiertos}
-                  aria-controls={atajosAbiertos ? 'popover-atajos-teclado' : undefined}
-                  onClick={() => setAtajosAbiertos((abierto) => !abierto)}
-                >
-                  ?
-                </button>
-                {atajosAbiertos && (
-                  <div
-                    id="popover-atajos-teclado"
-                    className="popover-atajos"
-                    role="tooltip"
-                    aria-label="Atajos de teclado"
-                  >
-                    <div className="popover-atajos-fila">
-                      <span>Seleccionar grupo</span>
-                      <kbd>Alt + 1..6</kbd>
-                    </div>
-                    <div className="popover-atajos-fila">
-                      <span>Seleccionar todos</span>
-                      <kbd>Alt + 0</kbd>
-                    </div>
-                    <div className="popover-atajos-fila">
-                      <span>Enfocar orden</span>
-                      <kbd>Ctrl+K /</kbd>
-                    </div>
-                    <div className="popover-atajos-fila">
-                      <span>Mantener para hablar</span>
-                      <kbd>Alt + Espacio</kbd>
-                    </div>
-                    <div className="popover-atajos-fila">
-                      <span>Historial de órdenes</span>
-                      <kbd>↑ / ↓</kbd>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="campo-contenedor">
-              <div className="area-texto-con-voz">
-                <textarea
-                  ref={inputRef}
-                  value={orden}
-                  onChange={(e) => {
-                    setOrden(e.target.value);
-                    setIndiceHistorial(-1);
-                    setSugerenciasOcultas(false);
-                    setErrorVozReciente(null);
-                  }}
-                  onKeyDown={manejarTecladoOrden}
-                  placeholder='Escribe o dicta una orden, ej. "Frontales al 70% en azul"'
-                  maxLength={220}
-                  aria-label="Instrucción de iluminación"
-                />
-
-                <div className="barra-voz">
-                  <button
-                    type="button"
-                    className={`boton-microfono ${estadoVoz}`}
-                    onPointerDown={manejarPointerDownMic}
-                    onPointerUp={manejarPointerUpMic}
-                    onPointerCancel={manejarPointerCancelMic}
-                    onKeyDown={manejarKeyDownMic}
-                    disabled={estadoVoz === 'transcribiendo'}
-                    title="Mantén presionado o usa Alt+Espacio para dictar"
-                  >
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mic-icono"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                      <line x1="12" x2="12" y1="19" y2="22" />
-                    </svg>
-                    <span>
-                      {estadoVoz === 'escuchando'
-                        ? 'Escuchando...'
-                        : estadoVoz === 'transcribiendo'
-                          ? 'Transcribiendo...'
-                          : 'Hablar'}
-                    </span>
-                  </button>
-
-                  {estadoVoz === 'escuchando' && (
-                    <div className="medidor-voz-pista" aria-label="Nivel de micrófono">
-                      <span
-                        className="medidor-voz-barra"
-                        style={{ width: `${nivelVoz}%` }}
-                      />
-                    </div>
-                  )}
-
-                  {estadoVoz === 'transcribiendo' && progresoVoz !== null && (
-                    <span className="progreso-voz-texto" role="status" title={progresoVoz}>
-                      {progresoVoz}
-                    </span>
-                  )}
-
-                  {estadoVoz === 'inactivo' && errorVozReciente !== null && (
-                    <span className="progreso-voz-texto" role="status" title={errorVozReciente}>
-                      {errorVozReciente}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {sugerenciasActivas.length > 0 ? (
-                <div className="chips-sugerencias">
-                  {sugerenciasActivas.map((sugerencia, idx) => (
-                    <button
-                      key={sugerencia}
-                      type="button"
-                      className={`chip${idx === 0 ? ' chip-sugerida' : ''}`}
-                      onClick={() => aplicarSugerencia(sugerencia)}
-                    >
-                      {idx === 0 && <span className="atajo-tab">Tab</span>}
-                      <span>{sugerencia}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="chips-ejemplos">
-                  {EJEMPLOS_RAPIDOS.map((ejemplo) => (
-                    <button
-                      key={ejemplo}
-                      type="button"
-                      className="chip chip-cuadricula"
-                      onClick={() => aplicarSugerencia(ejemplo)}
-                    >
-                      {ejemplo}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="barra-inferior-consola">
-              <div className="vista-previa-inline">
-                {enviando ? (
-                  <span className="skeleton skeleton-preview" />
-                ) : interpretacion !== null ? (
-                  interpretacion.exito && interpretacion.sintaxisMA2 !== null ? (
-                    <>
-                      <span className="badge badge-activo">{interpretacion.etiquetaAccion}</span>
-                      <code>{interpretacion.sintaxisMA2}</code>
-                    </>
-                  ) : (
-                    <span className="texto-gris">{interpretacion.mensajeError}</span>
-                  )
-                ) : null}
-              </div>
-
-              <div className="acciones-consola">
-                {orden.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-fantasma"
-                    onClick={() => {
-                      setOrden('');
-                      setIndiceHistorial(-1);
-                      setSugerenciasOcultas(true);
-                    }}
-                  >
-                    Limpiar
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn-carmesi"
-                  onClick={() => void procesarFormulario()}
-                  disabled={orden.trim().length === 0 || enviando}
-                >
-                  {enviando ? 'Enviando...' : 'Ejecutar'}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* Columna derecha: Bitácora */}
-          <section className="panel glass">
-            <div className="panel-titulo">
-              <h2>Actividad</h2>
-              <div className="meta-derecha">
-                {logs.length > 0 && <span className="badge badge-sutil">{logs.length}</span>}
-                {pilaDeshacer.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-fantasma"
-                    disabled={enviando}
-                    onClick={() => void ejecutarDeshacer()}
-                    title={`Deshacer: ${pilaDeshacer[0].etiqueta}`}
-                  >
-                    Deshacer
-                  </button>
-                )}
-                {logs.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-fantasma"
-                    onClick={() => setLogs([])}
-                    title="Vaciar lista visual de logs"
-                  >
-                    Limpiar
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="lista-actividad" aria-live="polite">
-              {cargando ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="item-actividad" aria-hidden="true">
-                    <span className="skeleton skeleton-linea-ancha" />
-                  </div>
-                ))
-              ) : logs.length === 0 ? (
-                <p className="vacio">Sin actividad reciente</p>
-              ) : (
-                logs.map((log, indice) => {
-                  const tooltipFila =
-                    log.detalleEntrega !== undefined
-                      ? `${log.titulo} — ${log.detalleEntrega}`
-                      : log.titulo;
-                  return (
-                    <div
-                      key={log.id}
-                      className={`item-actividad${indice === 0 ? ' item-actividad-reciente' : ''}`}
-                      title={tooltipFila}
-                      onContextMenu={(e) => abrirMenuLog(e, log.id)}
-                    >
-                      <div className="item-izquierda">
-                        <span className="hora">{log.hora}</span>
-                        <span className="item-titulo">{log.titulo}</span>
-                      </div>
-
-                      <div className="item-derecha">
-                        {log.sintaxisMA2 !== null && (
-                          <code className="codigo-pill">{log.sintaxisMA2}</code>
-                        )}
-                        <button
-                          type="button"
-                          className="btn-icono"
-                          aria-label="Opciones de evento"
-                          onClick={(e) => abrirMenuLog(e, log.id)}
-                        >
-                          ⋮
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
+          <BarraComandosConsola
+            orden={orden}
+            enviandoTexto={enviandoTexto}
+            interpretacion={interpretacion}
+            sugerenciasActivas={sugerenciasActivas}
+            ejemplosRapidos={EJEMPLOS_RAPIDOS}
+            estadoVoz={estadoVoz}
+            nivelVoz={nivelVoz}
+            progresoVoz={progresoVoz}
+            errorVozReciente={errorVozReciente}
+            inputRef={inputRef}
+            alCambiarOrden={(texto) => {
+              setOrden(texto);
+              setIndiceHistorial(-1);
+              setSugerenciasOcultas(false);
+              setErrorVozReciente(null);
+            }}
+            alManejarTecladoOrden={manejarTecladoOrden}
+            alLimpiarOrden={limpiarOrdenTexto}
+            alEjecutarOrden={() => void procesarFormulario()}
+            alAplicarSugerencia={aplicarSugerencia}
+            alPointerDownMic={manejarPointerDownMic}
+            alPointerUpMic={manejarPointerUpMic}
+            alPointerCancelMic={manejarPointerCancelMic}
+            alKeyDownMic={manejarKeyDownMic}
+          />
         </main>
+
+        <ColumnaDerechaConsola
+          executorPorDefecto={configuracion.executorPorDefecto}
+          cueNumeroInput={cueNumeroInput}
+          logs={logs}
+          etiquetaDeshacer={pilaDeshacer.length > 0 ? pilaDeshacer[0].etiqueta : null}
+          alCambiarCueNumero={setCueNumeroInput}
+          alEjecutarAccionCue={(accion) => void ejecutarAccionCue(accion)}
+          alDeshacer={() => void ejecutarDeshacer()}
+          alLimpiarLogs={() => setLogs([])}
+          alAbrirMenuLog={abrirMenuLog}
+        />
       </div>
 
       {/* Modal de Ajustes (no cierra con clic accidental fuera) */}
@@ -1912,7 +1399,7 @@ export default function App() {
       {/* Menú contextual */}
       {menu !== null && (
         <div
-          className="menu-contextual glass"
+          className="menu-contextual"
           style={posicionarMenu(menu.x, menu.y)}
           role="menu"
           onClick={(e) => e.stopPropagation()}
@@ -2033,7 +1520,7 @@ export default function App() {
               <button
                 type="button"
                 role="menuitem"
-                className="texto-carmesi"
+                className="texto-peligro"
                 onClick={() => {
                   const id = logEnMenu.id;
                   setMenu(null);

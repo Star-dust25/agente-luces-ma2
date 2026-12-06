@@ -236,8 +236,8 @@ export function RuedaColores({
       ) : <p className="rueda-aviso" role="status">No hay presets de color válidos configurados.</p>}
       {!disponible && <p className="rueda-aviso" role="status">{motivoNoDisponible}</p>}
       <div className="rueda-acciones">
-        <button type="button" className="chip-nivel" onClick={() => alCerrar('cancelar')}>Cancelar</button>
-        <button type="button" className="btn-carmesi" disabled={!cercano || !disponible || aplicando} onClick={() => void aplicar()}>
+        <button type="button" className="btn-secundario" onClick={() => alCerrar('cancelar')}>Cancelar</button>
+        <button type="button" className="btn-primario" disabled={!cercano || !disponible || aplicando} onClick={() => void aplicar()}>
           {aplicando ? 'Enviando…' : 'Aplicar color'}
         </button>
       </div>

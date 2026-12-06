@@ -237,4 +237,92 @@ assert.equal(
   false
 );
 
+// 7. Sincronización de selección MA2 (ClearSelection + Group) y liberación del Programador (ClearAll)
+assert.equal(
+  constructor.construirComando({
+    accion: 'seleccionar',
+    grupo: '2',
+    valor: '',
+    tipo: 'programador',
+  }),
+  'ClearSelection\r\nGroup 2\r\n'
+);
+assert.equal(
+  constructor.construirComando({
+    accion: 'seleccionar',
+    grupo: '1 + 2 + 4',
+    valor: '',
+    tipo: 'programador',
+  }),
+  'ClearSelection\r\nGroup 1 + 2 + 4\r\n'
+);
+assert.equal(
+  constructor.construirComando({
+    accion: 'seleccionar',
+    grupo: '1 thru 6',
+    valor: '',
+    tipo: 'programador',
+  }),
+  'ClearSelection\r\nGroup 1 thru 6\r\n'
+);
+assert.equal(
+  constructor.construirComando({
+    accion: 'liberar',
+    grupo: '',
+    valor: '',
+    tipo: 'programador',
+  }),
+  'ClearAll\r\n'
+);
+
+assert.equal(
+  esComandoLucesValido({ accion: 'seleccionar', grupo: '2', valor: '', tipo: 'programador' }),
+  true
+);
+assert.equal(
+  esComandoLucesValido({ accion: 'seleccionar', grupo: '1 + 2 + 4', valor: '', tipo: 'programador' }),
+  true
+);
+assert.equal(
+  esComandoLucesValido({ accion: 'seleccionar', grupo: '1 thru 6', valor: '', tipo: 'programador' }),
+  true
+);
+assert.equal(
+  esComandoLucesValido({ accion: 'liberar', grupo: '', valor: '', tipo: 'programador' }),
+  true
+);
+
+// Rechazos de selección fuera de catálogo, invertida, duplicada o con inyección Telnet
+for (const grupoInvalido of ['0', '7', '1 + 7', '1 thru 7', '6 thru 1', '2 + 2', '2; Off Executor 1', '2\r\nClearAll']) {
+  assert.throws(
+    () =>
+      constructor.construirComando({
+        accion: 'seleccionar',
+        grupo: grupoInvalido,
+        valor: '',
+        tipo: 'programador',
+      }),
+    /inválid|no es válido/i
+  );
+  assert.equal(
+    esComandoLucesValido({ accion: 'seleccionar', grupo: grupoInvalido, valor: '', tipo: 'programador' }),
+    false
+  );
+}
+
+assert.throws(
+  () =>
+    constructor.construirComando({
+      accion: 'liberar',
+      grupo: '1',
+      valor: '',
+      tipo: 'programador',
+    }),
+  /no admite grupo/i
+);
+assert.equal(
+  esComandoLucesValido({ accion: 'liberar', grupo: '1', valor: '', tipo: 'programador' }),
+  false
+);
+
 console.log('Todos los casos del backend (ConstructorComandosMA2 y Type Guards) pasaron exitosamente.');

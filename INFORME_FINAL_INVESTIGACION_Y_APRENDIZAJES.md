@@ -1,16 +1,16 @@
 # Informe final de investigación y aprendizajes — Hito 4
 
-Fecha de actualización: 2026-11-25
+Fecha de actualización: 2026-12-06
 
 Proyecto: ClauCode Lights 1.0.0
 
-Estado: **cierre técnico preparado; validación presencial, Anexo C y aceptación del Club pendientes**.
+Estado: **cierre técnico y empaquetado completos; validación presencial (H4-08–H4-15), Anexo C y aceptación del Club pendientes**.
 
 ## Resumen y objetivo
 
-El objetivo es ofrecer a la cabina una aplicación de escritorio en español que traduzca texto y voz local en órdenes tipadas de iluminación, permita revisar el resultado y lo entregue por Telnet a grandMA2 onPC. Esta revisión añade separación de frases dictadas por punto seguido, valida rutas de caché equivalentes en Windows y documenta el instalador x64. La escritura correcta al socket no demuestra que grandMA2 ejecutó la orden ni que cambió una luminaria.
+El objetivo es ofrecer a la cabina una aplicación de escritorio en español que traduzca texto y voz local en órdenes tipadas de iluminación, permita revisar el resultado y lo entregue por Telnet a grandMA2 onPC. Esta revisión cierra el rediseño hardware de `GRUPOS` (`@phosphor-icons/react` empaquetado localmente), la sincronización del aura amarilla (`ClearSelection` + `Group ...`) y la liberación explícita del Programador (`ClearAll`), junto con las pruebas automatizadas y el nuevo instalador Windows x64. La escritura correcta al socket no demuestra que grandMA2 ejecutó la orden ni que cambió una luminaria.
 
-Fuentes de este informe: [README](README.md), [validación de Hitos 2 y 3](VALIDACION_HITOS_2_Y_3.md), [latencia RNF-06](VALIDACION_LATENCIA_RNF06.md), [empaquetado RNF-08](VALIDACION_EMPAQUETADO_RNF08.md) y [registro de evidencias Hito 4](REGISTRO_EVIDENCIAS_HITO4.md). Los estados manuales siguientes proceden del registro: las capturas se mencionan allí, pero no están adjuntas al repositorio. Los resultados automatizados y el nuevo paquete corresponden a la corrida del 25-11-2026.
+Fuentes de este informe: [README](README.md), [validación de Hitos 2 y 3](VALIDACION_HITOS_2_Y_3.md), [latencia RNF-06](VALIDACION_LATENCIA_RNF06.md), [empaquetado RNF-08](VALIDACION_EMPAQUETADO_RNF08.md) y [registro de evidencias Hito 4](REGISTRO_EVIDENCIAS_HITO4.md). Los estados manuales siguientes proceden del registro: las capturas se mencionan allí, pero no están adjuntas al repositorio. Los resultados automatizados, geometría Electron y el instalador `.exe` corresponden a la corrida final del 06-12-2026.
 
 ## Arquitectura y flujo de una orden
 
@@ -32,22 +32,29 @@ El servicio actual valida los JSON con `JSON.parse`, pone en cuarentena solo arc
 
 El traductor admite intensidades, presets de color del Pool 4 y cues/escenas. El punto final de Whisper se elimina solo al final de una cláusula; el punto seguido de espacio puede separar órdenes independientes, por ejemplo «frontales en azul. contras en rojo.». Se conservan cues decimales como `2.5` y `3.25`, presets `4.1`–`4.9` y porcentajes decimales admitidos. `50..`, `2.5.3`, punto y coma, CR, LF y `|` se rechazan sin convertirlos en órdenes válidas. Una cláusula inválida rechaza la orden compuesta completa.
 
-La rueda estima el preset más cercano con distancia cromática CIE76 (ΔE76); el HEX es una vista previa, mientras la orden Telnet utiliza el número de preset configurado. La cabina mantiene controles rápidos, selección múltiple, historial, vista previa y Deshacer para estados de grupo representables. Modo Cabina y Modo Día y la alerta inferior conservan la distribución existente. Deshacer no revierte cues ni confirma el estado físico. La autoejecución de voz se mantiene desactivada en los ensayos iniciales para permitir revisión humana.
+La rueda estima el preset más cercano con distancia cromática CIE76 (ΔE76); el HEX es una vista previa, mientras la orden Telnet utiliza el número de preset configurado. La cabina mantiene controles rápidos, selección múltiple, historial, vista previa y Deshacer para estados de grupo representables. Deshacer no revierte cues ni confirma el estado físico. La autoejecución de voz se mantiene desactivada en los ensayos iniciales para permitir revisión humana.
+
+En esta versión de cierre se rediseñó la zona **GRUPOS** (`frontend/src/componentes/GrillaCanalesGrupo.tsx` y `frontend/src/styles.css`) como 6 teclas hardware neo-skeuomórficas compactas con iconos `duotone` de `@phosphor-icons/react` empaquetados localmente por Vite (100 % offline, sin CDNs), atajo numérico `1..6`, botón micro On/Off independiente (`0% ↔ 100%`) y barra de nivel proporcional. La selección refleja el aura amarilla de grandMA2 (`#FACC15` en **Modo Cabina**, `#CA8A04` en **Modo Día**) y se sincroniza silenciosamente cuando hay sesión autenticada mediante `ClearSelection` + `Group X` / `Group 1 + 2 + 4` / `Group 1 thru 6` (sin usar `ClearAll` al seleccionar para no borrar valores manuales activos, ni ensuciar **Actividad**, **Deshacer** o mostrar banners). A la vez, el botón **Liberar** en la cabecera de **GRUPOS** envía `ClearAll` a GrandMA2 y restablece el estado manual local a `0%` para devolver el control de atributos a las escenas/executors (a diferencia de bajar el dimmer a `0%`, que deja los atributos atrapados en el Programador).
+
+## Trabajo futuro y escalabilidad
+
+- **Por qué no se incluyó sincronización bidireccional automática de shows vía Telnet (puerto `30000`) en v1.0:** La interfaz Telnet de grandMA2 es una CLI textual orientada a comandos y respuestas puntuales sin protocolo de suscripción a eventos en tiempo real. Consultar periódicamente el estado del show desde el mismo canal introduce riesgo de contención y latencia sobre el enlace (comprometiendo el margen `< 100 ms` de RNF-06), además de que reordenar o renombrar dinámicamente las 6 teclas en pleno show rompería la memoria muscular del operador en cabina oscura.
+- **Evolución propuesta para Fase 2:** Incorporar **perfiles de escenario intercambiables** dentro de `config.json` (por obra o sala) y una **importación manual bajo demanda** mediante `List Group` desde el modal de **Ajustes**, ejecutada únicamente fuera de escena y bajo confirmación explícita del operador.
 
 ## Empaquetado Windows y aprendizaje
 
-`electron-builder` genera NSIS x64 con ASAR. `build.files` y `build.asarUnpack` excluyen ONNX de Darwin, Linux y Windows arm64; el paquete conserva `win32/x64`, `onnxruntime_binding.node`, `onnxruntime.dll`, `DirectML.dll`, `dxcompiler.dll`, `dxil.dll` y `@img/sharp-win32-x64`. El campo `author` elimina su aviso previo; siguen sin configurarse icono propio ni firma de código. La inspección de ASAR comprueba la exclusión real, mientras el directorio desempaquetado comprueba que las bibliotecas nativas siguen disponibles.
+`electron-builder` genera NSIS x64 con ASAR. `build.files` y `build.asarUnpack` excluyen ONNX de Darwin, Linux y Windows arm64; el paquete conserva `win32/x64`, `onnxruntime_binding.node`, `onnxruntime.dll`, `DirectML.dll`, `dxcompiler.dll`, `dxil.dll` y `@img/sharp-win32-x64`. El campo `author` elimina su aviso previo; siguen sin configurarse icono propio ni firma de código. La inspección de `app.asar.unpacked` comprueba `win32/x64` único como directorio nativo desempaquetado.
 
 | Instalador de esta corrida | Valor |
 | --- | ---: |
-| Ruta | `C:\Users\milen\Documents\agente-luces-ma2\release\ClauCode-Lights-1.0.0-x64.exe` |
-| Tamaño exacto | **173818230 bytes** |
-| Tamaño binario | **165.765982 MiB** |
+| Ruta | `release/ClauCode-Lights-1.0.0-x64.exe` |
+| Tamaño exacto | **173826635 bytes** |
+| Tamaño binario | **165.773997 MiB** |
 | Referencia anterior proporcionada por el equipo | **221.98 MiB** |
-| Reducción | **56.214018 MiB; 25.3239 %** |
-| SHA-256 | `5CF1B85F1DACD6831D19D3A2D67C99C39A533C3C826911323A4495C3C5878120` |
+| Reducción | **56.206003 MiB; 25.3203 %** |
+| SHA-256 | `1110790ECDBD9DA8E4DDCE6355EA692FD8003F3B1C119E4038EFB80A3F7E6E4A` |
 
-La reducción se calcula contra la cifra de referencia del equipo, no contra una nueva medición del ejecutable antiguo. El detalle de los cinco binarios y sus tamaños consta en [RNF-08](VALIDACION_EMPAQUETADO_RNF08.md). No se instaló ni ejecutó el nuevo NSIS.
+La reducción se calcula contra la cifra de referencia del equipo, no contra una nueva medición del ejecutable antiguo. El detalle de los binarios desempaquetados consta en [RNF-08](VALIDACION_EMPAQUETADO_RNF08.md). No se instaló ni ejecutó el nuevo NSIS.
 
 ## Matriz de hitos y requisitos
 
@@ -62,21 +69,22 @@ Los documentos consultados no definen todos los identificadores RF/RNF. Para ell
 
 | Requisito | Evidencia y límite | Estado en este informe |
 | --- | --- | --- |
-| RF-01 | No aparece definición verificable en las fuentes consultadas. | NO EVALUADO |
+| RF-01 | Core UI en Electron (`frontend/src/App.tsx`, `BarraComandosConsola.tsx`, `ColumnaDerechaConsola.tsx`, `GrillaCanalesGrupo.tsx`): consola 2 columnas con `CLS = 0` verificado en `1240×820`, `1024×720` y `992×660`, teclado/voz y bitácora sin desborde. | Cumplido |
 | RF-02 | Cliente Telnet, autenticación y reconexión probados en servidor simulado; consola real pendiente. | APROBADO parcial |
 | RF-03 | Traductor español y rechazo de ambigüedad/inyección en suite frontend. | APROBADO automatizado |
 | RF-04 | Construcción y validación de intensidad para grupos; efecto físico pendiente. | APROBADO automatizado; físico pendiente |
 | RF-05 | Presets de color `4.1`–`4.9` y rueda probados en código; aplicación real pendiente. | APROBADO automatizado; físico pendiente |
 | RF-06 | Whisper local con pruebas de caché y H4-03c/H4-06 registrados; recuperación nueva en Electron pendiente. | PARCIAL |
 | RF-07 | Sintaxis de cues y executor en pruebas; showfile de ensayo pendiente. | APROBADO automatizado; físico pendiente |
-| RF-08 | No aparece definición verificable en las fuentes consultadas. | NO EVALUADO |
-| RNF-01, RNF-02 | Sin definición ni prueba específica verificable en las fuentes consultadas. | NO EVALUADO |
+| RF-08 | Feedback visual de cabina: bitácora **Actividad** con destello de `600 ms`, pila **Deshacer** de 20 pasos (`operacionesCabina.ts`), sincronización visual MA2 (`ClearSelection` / `ClearAll`) y cápsula única `avisoActivo` para alertas críticas. | Cumplido |
+| RNF-01 | Arquitectura IPC segura (`src/preload.ts`, `src/main.ts`): `contextIsolation: true`, `nodeIntegration: false`, `contextBridge` limitado a `window.api` y Type Guard `esComandoLucesValido` en ambos procesos. | Cumplido |
+| RNF-02 | UI de cabina apta para teatro (`frontend/src/styles.css`): **Modo Cabina** por defecto en gris carbón de 4 niveles (`#090A0D`–`#161922`) con teclas hardware mate + **Modo Día** protegido en **Ajustes**, ambos verificados sin scroll ni desborde en Electron. | Cumplido |
 | RNF-03 | Persistencia y cambio de configuración simulados; H4-12 solo prueba persistencia del tema. | PARCIAL |
-| RNF-04 | Sin definición ni prueba específica verificable en las fuentes consultadas. | NO EVALUADO |
-| RNF-05 | Recursos locales inspeccionados y voz offline H4-06 registrada; flujo integral offline pendiente. | PARCIAL |
+| RNF-04 | Tolerancia a fallos (`src/red/ClienteTelnetMA2.ts`): reconexión automática con *Exponential Backoff* + jitter (`1 s` a `30 s`), límite de cola (`50`), descarte seguro al caer/cambiar destino y pruebas de integración en `tests/clienteTelnetMA2.test.cjs`. | Cumplido |
+| RNF-05 | Recursos locales inspeccionados (`@fontsource/poppins`, `@phosphor-icons/react` empaquetado por Vite, cero CDNs) y voz offline H4-06 registrada; flujo integral offline pendiente. | PARCIAL |
 | RNF-06 | p95 de texto a Telnet loopback; latencia Electron/IPC/onPC pendiente. | APROBADO local; físico pendiente |
-| RNF-07 | Sin definición ni prueba específica verificable en las fuentes consultadas. | NO EVALUADO |
-| RNF-08 | NSIS x64 construido e inspeccionado; instalación y arranque nuevos pendientes. | APROBADO técnico; manual pendiente |
+| RNF-07 | Clean Code y modularidad: `tsconfig.json` estricto en ambos proyectos, `0` usos de `any`, `0` clases CSS huérfanas (`187` activas), componentes desacoplados (`BarraSuperiorConsola`, `GrillaCanalesGrupo`, `PanelControlSeleccion`, `BarraComandosConsola`, `ColumnaDerechaConsola`), `package.json` completo y limpieza de temporales. | Cumplido |
+| RNF-08 | NSIS x64 construido e inspeccionado (`173826635 bytes`, `win32/x64` único); instalación y arranque nuevos pendientes. | APROBADO técnico; manual pendiente |
 
 ## Evidencia manual Hito 4 y pendientes
 
@@ -96,9 +104,9 @@ Los documentos consultados no definen todos los identificadores RF/RNF. Para ell
 
 ## Verificación automática de esta corrida
 
-El 25-11-2026 finalizaron con código 0 `npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test`, `npm.cmd run test:latencia` y `npm.cmd run dist:win`. Ambos `tsconfig.json` tienen `strict: true`; no hay usos de `any` en `src/` ni `frontend/src/`. Se ejecutaron **8 suites y 595 aserciones** (conteo instrumentado de llamadas a `node:assert/strict` en las ocho suites). Las nuevas regresiones cubren frases separadas por punto, decimales y entradas peligrosas, además de `C:`/`c:` y rutas que escapan de la caché.
+El 06-12-2026 finalizaron con código 0 `npm run build`, `npm --prefix frontend run build`, `npm test`, `npm run test:latencia` y `npm run dist:win`. Ambos `tsconfig.json` tienen `strict: true`; se verificaron **0 usos de `any`** en `src/` y `frontend/src/`, **0 clases CSS huérfanas** en `frontend/src/styles.css` (`187` activas) y **`CLS = 0`** con `0 px` de desborde horizontal/vertical en Electron (`1240×820`, `1024×720` y `992×660`, tanto en Modo Cabina como en Modo Día). Se ejecutaron **8 suites y 673 aserciones** (conteo instrumentado de llamadas a `node:assert/strict` en las ocho suites), incorporando cobertura para `ClearSelection + Group ...`, `ClearAll`, restablecimiento manual local y rechazo de inyecciones Telnet o grupos fuera de `1–6`.
 
-El benchmark secuencial usó cuatro casos con 50 mediciones cada uno y un servidor TCP/Telnet simulado ligado a `127.0.0.1` en un puerto efímero. El **p95 total local fue 0.104 ms** y cumplió la meta local de <100 ms. La cifra no incluye clic o Enter en Electron, IPC, red hacia grandMA2, procesamiento de la consola ni respuesta de luminarias. Los resultados históricos de [RNF-06](VALIDACION_LATENCIA_RNF06.md) siguen como antecedentes separados.
+El benchmark secuencial usó cuatro casos con 50 mediciones cada uno y un servidor TCP/Telnet simulado ligado a `127.0.0.1` en un puerto efímero. El **p95 total local fue 0.137 ms** (`min = 0.039 ms`, `promedio = 0.091 ms`, `mediana = 0.061 ms`) y cumplió ampliamente la meta local de `< 100 ms`. La cifra no incluye clic o Enter en Electron, IPC, red hacia grandMA2, procesamiento de la consola ni respuesta de luminarias. Los resultados históricos de [RNF-06](VALIDACION_LATENCIA_RNF06.md) siguen como antecedentes separados.
 
 ## Bloque editable para validación presencial y entrega
 

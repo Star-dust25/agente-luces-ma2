@@ -255,4 +255,61 @@ assert.match(
   /entre 1 y 999/
 );
 
+// ---------------------------------------------------------
+// 14. Sincronización de selección MA2 y liberación (ClearAll)
+// ---------------------------------------------------------
+assert.equal(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '2', valor: '', tipo: 'programador' }),
+  null
+);
+assert.equal(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '1 + 2 + 4', valor: '', tipo: 'programador' }),
+  null
+);
+assert.equal(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '1 thru 6', valor: '', tipo: 'programador' }),
+  null
+);
+assert.equal(
+  bloqueoDeSeguridad({ accion: 'liberar', grupo: '', valor: '', tipo: 'programador' }),
+  null
+);
+
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '0', valor: '', tipo: 'programador' }),
+  /no es válido/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '7', valor: '', tipo: 'programador' }),
+  /entre 1 y 6/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '1 + 7', valor: '', tipo: 'programador' }),
+  /entre 1 y 6/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '2 + 2', valor: '', tipo: 'programador' }),
+  /duplicados/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '1 thru 7', valor: '', tipo: 'programador' }),
+  /bloqueados|catálogo/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '1 + 2; ClearAll', valor: '', tipo: 'programador' }),
+  /seguridad/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '1\r\nOff 1', valor: '', tipo: 'programador' }),
+  /seguridad/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'liberar', grupo: '1', valor: '', tipo: 'programador' }),
+  /no admite/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '2', valor: '', tipo: 'intensidad' }),
+  /programador/i
+);
+
 console.log('Todos los casos de seguridad del frontend: correctos');
