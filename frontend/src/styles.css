@@ -1086,7 +1086,7 @@ input:focus-visible {
   z-index: 1;
   padding: 11px 14px 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
   min-width: 0;
@@ -1296,15 +1296,21 @@ input:focus-visible {
 
 .paleta-presets {
   display: grid;
-  grid-template-columns: repeat(3, 28px);
-  justify-content: start;
-  gap: 7px;
-  min-height: 98px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  align-items: center;
+  justify-items: start;
+  gap: clamp(4px, 0.55vw, 8px);
+  min-height: 36px;
+  padding: 4px 2px;
+  max-width: 346px;
 }
 
 .swatch-preset {
-  width: 28px;
-  height: 28px;
+  display: block;
+  width: min(100%, 28px);
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  line-height: 0;
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.2);
@@ -2556,7 +2562,7 @@ input:focus-visible {
   }
 
   .cuerpo-control-seleccion {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
     gap: 10px;
     padding: 8px 10px;
   }
