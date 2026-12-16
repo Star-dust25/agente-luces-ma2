@@ -22,6 +22,11 @@ export interface ResultadoInterpretacion {
   readonly exito: boolean;
   readonly textoOriginal: string;
   readonly textoNormalizado: string;
+  readonly confianzaCoincidencia?: number;
+  readonly correccionesDiccionario?: readonly {
+    readonly original: string;
+    readonly corregida: string;
+  }[];
   readonly comandoPayload: ComandoLuces | null;
   readonly comandosPayload: readonly ComandoLuces[];
   readonly sintaxisMA2: string | null;
@@ -39,37 +44,37 @@ export const CATALOGO_GRUPOS: readonly DefinicionGrupoMA2[] = [
     id: '1',
     nombre: 'Frontales',
     descripcion: 'Luz clave y rostro de escenario',
-    sinonimos: ['frontales', 'frontal', 'frente', 'rostro', 'cara'],
+    sinonimos: ['frontales', 'frontal', 'frente', 'rostro', 'cara', 'key', 'frentales', 'frotales'],
   },
   {
     id: '2',
     nombre: 'Contraluz',
     descripcion: 'Recorte trasero y silueta',
-    sinonimos: ['contraluz', 'contraluces', 'contra', 'contras', 'trasera', 'traseras', 'back'],
+    sinonimos: ['contraluz', 'contraluces', 'contra', 'contras', 'trasera', 'traseras', 'back', 'backlight', 'recorte', 'silueta', 'contralus', 'kontraluz'],
   },
   {
     id: '3',
     nombre: 'Laterales',
     descripcion: 'Calles y barras laterales',
-    sinonimos: ['laterales', 'lateral', 'calles', 'calle', 'side', 'costados'],
+    sinonimos: ['laterales', 'lateral', 'calles', 'calle', 'side', 'costados', 'costado', 'laterale'],
   },
   {
     id: '4',
     nombre: 'Wash Escenario',
     descripcion: 'Baño general y ambiente de piso',
-    sinonimos: ['wash', 'ambiente', 'piso', 'bano', 'fondo', 'ciclorama'],
+    sinonimos: ['wash', 'ambiente', 'piso', 'bano', 'fondo', 'ciclorama', 'wosh'],
   },
   {
     id: '5',
     nombre: 'Cabezas Móviles',
     descripcion: 'Beams, spots y efectos aéreos',
-    sinonimos: ['moviles', 'movil', 'cabezas', 'cabeza', 'beams', 'beam', 'spots', 'spot'],
+    sinonimos: ['moviles', 'movil', 'cabezas', 'cabeza', 'beams', 'beam', 'spots', 'spot', 'movile'],
   },
   {
     id: '6',
     nombre: 'Público / Blinders',
     descripcion: 'Cegadoras e iluminación de audiencia',
-    sinonimos: ['publico', 'audiencia', 'blinders', 'blinder', 'cegadoras', 'cegadora'],
+    sinonimos: ['publico', 'audiencia', 'blinders', 'blinder', 'cegadoras', 'cegadora', 'publicos'],
   },
 ] as const;
 
@@ -79,7 +84,7 @@ export const CATALOGO_COLORES: readonly DefinicionColorMA2[] = [
     nombre: 'Blanco Frío',
     preset: '4.1',
     hex: '#f8fafc',
-    sinonimos: ['blanco', 'blanca', 'blancos', 'blancas', 'frio', 'white', 'neutro'],
+    sinonimos: ['blanco', 'blanca', 'blancos', 'blancas', 'frio', 'white', 'neutro', 'blanka'],
   },
   {
     id: 'rojo',
@@ -107,21 +112,21 @@ export const CATALOGO_COLORES: readonly DefinicionColorMA2[] = [
     nombre: 'Verde Esmeralda',
     preset: '4.5',
     hex: '#10b981',
-    sinonimos: ['verde', 'verdes', 'esmeralda', 'green'],
+    sinonimos: ['verde', 'verdes', 'esmeralda', 'green', 'berde'],
   },
   {
     id: 'cian',
     nombre: 'Cian Turquesa',
     preset: '4.6',
     hex: '#06b6d4',
-    sinonimos: ['cian', 'celeste', 'turquesa', 'agua', 'cyan'],
+    sinonimos: ['cian', 'celeste', 'turquesa', 'agua', 'cyan', 'sian'],
   },
   {
     id: 'azul',
     nombre: 'Azul Cobalto',
     preset: '4.7',
     hex: '#3b82f6',
-    sinonimos: ['azul', 'azules', 'blue', 'marino', 'cobalto'],
+    sinonimos: ['azul', 'azules', 'blue', 'marino', 'cobalto', 'asul'],
   },
   {
     id: 'magenta',
@@ -143,29 +148,49 @@ const PALABRAS_GENERAL = ['todos', 'todas', 'todo', 'general', 'escenario', 'mas
 const PALABRAS_APAGAR = [
   'apagar',
   'apaga',
+  'apagas',
+  'apagan',
   'apagado',
   'apagada',
   'apagados',
   'apagadas',
   'apagon',
   'blackout',
+  'negro',
+  'negra',
+  'oscuro',
+  'oscura',
+  'oscuros',
+  'oscuras',
   'cerrar',
+  'corta',
+  'cortar',
+  'desactivar',
+  'desactiva',
   'off',
 ] as const;
 const PALABRAS_ENCENDER = [
   'encender',
   'enciende',
+  'enciendes',
+  'encienden',
   'encendido',
   'encendida',
   'encendidos',
   'encendidas',
   'prender',
   'prende',
+  'prendes',
+  'prenden',
   'activar',
   'activa',
   'on',
   'full',
   'maximo',
+  'iluminar',
+  'ilumina',
+  'dale',
+  'tope',
 ] as const;
 const PALABRAS_AJUSTAR = [
   'ajustar',
@@ -179,15 +204,50 @@ const PALABRAS_AJUSTAR = [
   'dejar',
   'cambiar',
   'atenuar',
+  'reducir',
+  'reduce',
+  'disminuir',
+  'disminuye',
+  'regular',
+  'regula',
   'dimmer',
 ] as const;
 
 const PALABRAS_CUE_ENTIDAD = ['escena', 'escenas', 'cue', 'cues', 'secuencia', 'executor', 'ejecutor'] as const;
-const PALABRAS_CUE_SIGUIENTE = ['siguiente', 'proxima', 'proximo', 'avanzar', 'avanza', 'adelante', 'go'] as const;
-const PALABRAS_CUE_ANTERIOR = ['anterior', 'previa', 'previo', 'volver', 'vuelve', 'retroceder', 'retrocede', 'atras', 'goback'] as const;
-const PALABRAS_CUE_DETENER = ['detener', 'deten', 'parar', 'para', 'apagar', 'apaga', 'off', 'stop'] as const;
+const PALABRAS_CUE_SIGUIENTE = [
+  'siguiente', 'proxima', 'proximo', 'avanzar', 'avanza', 'adelante', 'continua', 'continuar',
+  'pasa', 'salta', 'sigue', 'go',
+] as const;
+const PALABRAS_CUE_ANTERIOR = [
+  'anterior', 'previa', 'previo', 'volver', 'vuelve', 'regresar', 'regresa', 'retroceder',
+  'retrocede', 'atras', 'goback',
+] as const;
+const PALABRAS_CUE_DETENER = [
+  'detener', 'deten', 'parar', 'para', 'pausar', 'pausa', 'terminar', 'termina', 'finalizar',
+  'finaliza', 'cancelar', 'cancela', 'cortar', 'corta', 'apagar', 'apaga', 'off', 'stop',
+] as const;
+const PALABRAS_INTENSIDAD_CINCUENTA = ['mitad', 'medio', 'media', 'cincuenta'] as const;
+const PALABRAS_INTENSIDAD_CERO = ['minimo', 'minima', 'cero'] as const;
+const VALORES_INTENSIDAD_ESCRITOS = [
+  { frase: 'diez', valor: 10 },
+  { frase: 'veinte', valor: 20 },
+  { frase: 'un cuarto', valor: 25 },
+  { frase: 'veinticinco', valor: 25 },
+  { frase: 'treinta', valor: 30 },
+  { frase: 'cuarenta', valor: 40 },
+  { frase: 'cincuenta', valor: 50 },
+  { frase: 'sesenta', valor: 60 },
+  { frase: 'setenta', valor: 70 },
+  { frase: 'setenta y cinco', valor: 75 },
+  { frase: 'tres cuartos', valor: 75 },
+  { frase: 'ochenta', valor: 80 },
+  { frase: 'noventa', valor: 90 },
+  { frase: 'cien', valor: 100 },
+  { frase: 'ciento', valor: 100 },
+] as const;
 
 const CARACTERES_INYECCION = /[\r\n;|\x00-\x1f]/;
+const EXPRESION_MULETILLA_VOZ = '(?:por\\s+favor|porfa|porfis|oye|eh|em|pues|este|a\\s+ver)';
 
 const PLANTILLAS_AUTOCOMPLETADO: readonly string[] = [
   'Frontales al 50%',
@@ -222,6 +282,17 @@ interface ResolucionIntensidadInterna {
   readonly accion?: TipoAccionLuz;
   readonly valor?: string;
   readonly error?: string;
+}
+
+interface TerminoDiccionario {
+  readonly palabra: string;
+  readonly significado: string;
+}
+
+interface CorreccionDiccionario {
+  readonly correcciones: readonly { readonly original: string; readonly corregida: string }[];
+  readonly distanciaTotal: number;
+  readonly longitudTotal: number;
 }
 
 /**
@@ -341,6 +412,151 @@ export class TraductorLuces {
    * la lista ordenada de comandos estructurados junto con su vista previa en sintaxis GrandMA2.
    */
   public static interpretarOrden(instruccionUsuario: string): ResultadoInterpretacion {
+    if (CARACTERES_INYECCION.test(instruccionUsuario)) {
+      return TraductorLuces.interpretarOrdenSinCorreccion(instruccionUsuario);
+    }
+
+    const textoOriginal = instruccionUsuario.trim();
+    const textoSinMuletillas = TraductorLuces.quitarMuletillasVoz(textoOriginal);
+    const segmentos = textoSinMuletillas.split(/((?<!\.)\.(?=\s+\S)\s*|,\s*)/);
+    const correcciones: { original: string; corregida: string }[] = [];
+    let distanciaTotal = 0;
+    let longitudTotal = 0;
+    const textoCorregido = segmentos
+      .map((segmento, indice) => {
+        if (indice % 2 === 1) {
+          return segmento;
+        }
+        const correccion = TraductorLuces.corregirErroresDiccionario(
+          TraductorLuces.normalizarTexto(segmento)
+        );
+        correcciones.push(...correccion.correcciones);
+        distanciaTotal += correccion.distanciaTotal;
+        longitudTotal += correccion.longitudTotal;
+        const reemplazos = new Map(
+          correccion.correcciones.map(({ original, corregida }) => [original, corregida])
+        );
+        return segmento.replace(/[A-Za-zÀ-ÿ0-9]+/g, (token) => {
+          const normalizado = TraductorLuces.normalizarTexto(token);
+          return reemplazos.get(normalizado) ?? token;
+        });
+      })
+      .join('');
+    const confianza =
+      longitudTotal === 0
+        ? 100
+        : Math.max(0, Math.round((1 - distanciaTotal / longitudTotal) * 100));
+    const resultado = TraductorLuces.interpretarOrdenSinCorreccion(textoCorregido);
+
+    return {
+      ...resultado,
+      textoOriginal,
+      textoNormalizado: TraductorLuces.normalizarTexto(textoCorregido),
+      confianzaCoincidencia: confianza,
+      correccionesDiccionario: correcciones,
+    };
+  }
+
+  private static quitarMuletillasVoz(texto: string): string {
+    return texto
+      .replace(
+        new RegExp(`,\\s*${EXPRESION_MULETILLA_VOZ}\\s*(?=,|[.!?]*$)`, 'gi'),
+        ''
+      )
+      .replace(new RegExp(`^[¿¡]?\\s*${EXPRESION_MULETILLA_VOZ}\\s*,\\s*`, 'i'), '')
+      .replace(new RegExp(`\\b${EXPRESION_MULETILLA_VOZ}\\b`, 'gi'), ' ')
+      .replace(/[ \t]+/g, ' ');
+  }
+
+  private static corregirErroresDiccionario(textoNormalizado: string): CorreccionDiccionario {
+    const terminos: TerminoDiccionario[] = [];
+    const agregarTerminos = (palabras: readonly string[], significado: string): void => {
+      for (const palabra of palabras) {
+        const normalizada = TraductorLuces.normalizarTexto(palabra);
+        if (normalizada.length > 0 && !normalizada.includes(' ')) {
+          terminos.push({ palabra: normalizada, significado });
+        }
+      }
+    };
+
+    for (const grupo of TraductorLuces.gruposActivos) {
+      agregarTerminos(grupo.sinonimos, `grupo:${grupo.id}`);
+    }
+    for (const color of TraductorLuces.coloresActivos) {
+      agregarTerminos(color.sinonimos, `color:${color.id}`);
+    }
+    agregarTerminos(PALABRAS_GENERAL, 'grupo:general');
+    agregarTerminos(PALABRAS_APAGAR, 'accion:apagar');
+    agregarTerminos(PALABRAS_ENCENDER, 'accion:encender');
+    agregarTerminos(PALABRAS_AJUSTAR, 'accion:ajustar');
+    agregarTerminos(PALABRAS_CUE_ENTIDAD, 'cue:entidad');
+    agregarTerminos(PALABRAS_CUE_SIGUIENTE, 'cue:siguiente');
+    agregarTerminos(PALABRAS_CUE_ANTERIOR, 'cue:anterior');
+    agregarTerminos(PALABRAS_CUE_DETENER, 'cue:detener');
+    agregarTerminos(PALABRAS_INTENSIDAD_CINCUENTA, 'intensidad:50');
+    agregarTerminos(PALABRAS_INTENSIDAD_CERO, 'intensidad:0');
+
+    const correcciones: { original: string; corregida: string }[] = [];
+    let distanciaTotal = 0;
+    let longitudTotal = 0;
+    textoNormalizado.split(' ').forEach((palabra) => {
+      if (palabra.length < 5 || terminos.some((termino) => termino.palabra === palabra)) {
+        return;
+      }
+
+      const candidatos = terminos
+        .map((termino) => ({
+          ...termino,
+          distancia: TraductorLuces.distanciaLevenshtein(palabra, termino.palabra),
+        }))
+        .filter((termino) => {
+          const umbral = Math.max(palabra.length, termino.palabra.length) >= 9 ? 2 : 1;
+          return termino.distancia > 0 && termino.distancia <= umbral;
+        });
+
+      if (candidatos.length === 0) {
+        return;
+      }
+
+      const distanciaMinima = Math.min(...candidatos.map((candidato) => candidato.distancia));
+      const mejores = candidatos.filter((candidato) => candidato.distancia === distanciaMinima);
+      const significados = new Set(mejores.map((candidato) => candidato.significado));
+      const palabrasMejores = new Set(mejores.map((candidato) => candidato.palabra));
+      if (significados.size !== 1 && palabrasMejores.size !== 1) {
+        return;
+      }
+
+      const palabraCorregida = [...palabrasMejores]
+        .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
+      correcciones.push({ original: palabra, corregida: palabraCorregida });
+      distanciaTotal += distanciaMinima;
+      longitudTotal += palabra.length;
+    });
+
+    return {
+      correcciones,
+      distanciaTotal,
+      longitudTotal,
+    };
+  }
+
+  private static distanciaLevenshtein(a: string, b: string): number {
+    const filaAnterior = Array.from({ length: b.length + 1 }, (_valor, indice) => indice);
+    for (let indiceA = 1; indiceA <= a.length; indiceA += 1) {
+      const filaActual = [indiceA];
+      for (let indiceB = 1; indiceB <= b.length; indiceB += 1) {
+        filaActual[indiceB] = Math.min(
+          filaAnterior[indiceB] + 1,
+          filaActual[indiceB - 1] + 1,
+          filaAnterior[indiceB - 1] + (a[indiceA - 1] === b[indiceB - 1] ? 0 : 1)
+        );
+      }
+      filaAnterior.splice(0, filaAnterior.length, ...filaActual);
+    }
+    return filaAnterior[b.length];
+  }
+
+  private static interpretarOrdenSinCorreccion(instruccionUsuario: string): ResultadoInterpretacion {
     const textoOriginal = instruccionUsuario.trim();
 
     if (CARACTERES_INYECCION.test(instruccionUsuario)) {
@@ -488,8 +704,8 @@ export class TraductorLuces {
     );
     const tieneAccionOValor =
       /\d/.test(sinGrupo) ||
-      palabras.includes('mitad') ||
-      palabras.includes('medio') ||
+      PALABRAS_INTENSIDAD_CINCUENTA.some((palabra) => palabras.includes(palabra)) ||
+      PALABRAS_INTENSIDAD_CERO.some((palabra) => palabras.includes(palabra)) ||
       PALABRAS_APAGAR.some((p) => palabras.includes(p)) ||
       PALABRAS_ENCENDER.some((p) => palabras.includes(p)) ||
       PALABRAS_AJUSTAR.some((p) => palabras.includes(p));
@@ -755,8 +971,8 @@ export class TraductorLuces {
     if (colorResuelto !== null && !esBlackout) {
       const tieneIndicacionIntensidad =
         /\d/.test(textoSinGrupo) ||
-        palabras.includes('mitad') ||
-        palabras.includes('medio') ||
+        PALABRAS_INTENSIDAD_CINCUENTA.some((palabra) => palabras.includes(palabra)) ||
+        PALABRAS_INTENSIDAD_CERO.some((palabra) => palabras.includes(palabra)) ||
         tieneEncender ||
         tieneApagar;
 
@@ -1137,11 +1353,37 @@ export class TraductorLuces {
       return { exito: true, accion: 'ajustar', valor: valorRedondeado };
     }
 
+    const intensidadEscrita = VALORES_INTENSIDAD_ESCRITOS
+      .filter(({ frase }) => new RegExp(`\\b${frase.replace(/\s+/g, '\\s+')}\\b`).test(textoSinGrupo))
+      .sort((a, b) => b.frase.length - a.frase.length)[0];
+    if (intensidadEscrita !== undefined) {
+      if (tieneApagar && intensidadEscrita.valor > 0) {
+        return {
+          exito: false,
+          error: 'Orden contradictoria: no se puede apagar con una intensidad mayor a 0%.',
+        };
+      }
+
+      return {
+        exito: true,
+        accion: tieneApagar
+          ? 'apagar'
+          : tieneEncender
+            ? 'encender'
+            : 'ajustar',
+        valor: String(intensidadEscrita.valor),
+      };
+    }
+
     if (tieneApagar) {
       return { exito: true, accion: 'apagar', valor: '0' };
     }
 
-    if (palabras.includes('mitad') || palabras.includes('medio')) {
+    if (PALABRAS_INTENSIDAD_CERO.some((palabra) => palabras.includes(palabra))) {
+      return { exito: true, accion: 'apagar', valor: '0' };
+    }
+
+    if (PALABRAS_INTENSIDAD_CINCUENTA.some((palabra) => palabras.includes(palabra))) {
       return { exito: true, accion: 'ajustar', valor: '50' };
     }
 

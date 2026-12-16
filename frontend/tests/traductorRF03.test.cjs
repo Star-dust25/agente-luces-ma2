@@ -455,4 +455,76 @@ console.log('Iniciando batería de pruebas automatizadas RF-03:');
   console.log('  ✓ 9. Puntuación final Whisper, decimales y seguridad: correcto');
 }
 
+// ============================================================================
+// 10. Normalización y tolerancia a transcripciones con errores fonéticos
+// ============================================================================
+{
+  const errorDeTranscripcion = TraductorLuces.interpretarOrden(' ¡¡Frentalez   al 50%!! ');
+  assert.equal(errorDeTranscripcion.exito, true);
+  assert.deepEqual(errorDeTranscripcion.comandoPayload, {
+    accion: 'ajustar',
+    grupo: '1',
+    valor: '50',
+    tipo: 'intensidad',
+  });
+  assert.equal(errorDeTranscripcion.textoOriginal, '¡¡Frentalez   al 50%!!');
+  assert.equal(errorDeTranscripcion.textoNormalizado, 'frentales al 50%');
+  assert.ok(errorDeTranscripcion.confianzaCoincidencia < 100);
+  assert.deepEqual(errorDeTranscripcion.correccionesDiccionario, [
+    { original: 'frentalez', corregida: 'frentales' },
+  ]);
+
+  const variantesFonéticas = [
+    ['oye me pones las luces traseras a la mitad', 'Group 2 At 50'],
+    ['lateraies en asules', 'Group 3 At Preset 4.7'],
+    ['contralu al 35%', 'Group 2 At 35'],
+    ['kontrlu al 35%', 'Group 2 At 35'],
+    ['¿Me apagas los frontales, porfa?', 'Group 1 At 0'],
+    ['frontales al setenta y cinco por ciento', 'Group 1 At 75'],
+    ['frontales a un cuarto', 'Group 1 At 25'],
+    ['frontales al sesenta por ciento', 'Group 1 At 60'],
+    ['pasa escena', 'Go Executor 1'],
+    ['detén escena', 'Off Executor 1'],
+    ['salta al siguiente cue', 'Go Executor 1'],
+    ['corta la escena', 'Off Executor 1'],
+    ['frontales a oscuras', 'Group 1 At 0'],
+    ['wash al tope', 'Group 4 At 100'],
+  ];
+  for (const [orden, sintaxis] of variantesFonéticas) {
+    const resultado = TraductorLuces.interpretarOrden(orden);
+    assert.equal(resultado.exito, true, `Debe reconocer: ${orden}`);
+    assert.equal(resultado.sintaxisMA2, sintaxis, orden);
+  }
+
+  const ambiguo = TraductorLuces.interpretarOrden('frontales en roza');
+  assert.equal(ambiguo.exito, false, 'No debe elegir entre colores fonéticamente ambiguos');
+  assert.equal(ambiguo.comandosPayload.length, 0);
+
+  const palabraCortaParecida = TraductorLuces.interpretarOrden('enciende la cama al 50%');
+  assert.equal(palabraCortaParecida.exito, false, 'Una palabra corta no debe confundirse con "cara" / Frontales');
+  assert.equal(palabraCortaParecida.comandosPayload.length, 0);
+
+  const cuesContradictorios = TraductorLuces.interpretarOrden('salta a escena anterior');
+  assert.equal(cuesContradictorios.exito, false, 'No debe resolver direcciones de cue contradictorias');
+  assert.match(cuesContradictorios.mensajeError, /contradictoria/i);
+
+  const parcial = TraductorLuces.interpretarOrden('frontales al');
+  assert.equal(parcial.exito, false, 'Una transcripción cortada no debe producir una orden ejecutable');
+
+  const compuestaConComa = TraductorLuces.interpretarOrden(
+    'oye, pon frontales al 50%, porfa, contras en rojo'
+  );
+  assert.equal(compuestaConComa.exito, true);
+  assert.deepEqual(compuestaConComa.sintaxisListaMA2, [
+    'Group 1 At 50',
+    'Group 2 At Preset 4.2',
+  ]);
+
+  const inyeccionConError = TraductorLuces.interpretarOrden('frentalez al 50%; shutdown');
+  assert.equal(inyeccionConError.exito, false);
+  assert.equal(inyeccionConError.comandosPayload.length, 0);
+
+  console.log('  ✓ 10. Normalización, errores fonéticos y rechazo de ambigüedad: correcto');
+}
+
 console.log('\nTodos los casos de prueba de RF-03, RF-07 y catálogo dinámico pasaron exitosamente.');

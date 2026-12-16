@@ -9,6 +9,7 @@ const {
   normalizarAudioPCM,
   limpiarTextoTranscrito,
   convertirAudioAFloat32,
+  recortarSilencioExterior,
   archivosCacheVozLegibles,
 } = require('../dist/servicios/ServicioVozLocal.js');
 
@@ -375,11 +376,46 @@ async function ejecutarPruebas() {
   assert.match(resCorto.mensaje, /demasiado corta/i);
 
   // 3. Rechazo por silencio en el micrófono
-  const resSilencio = await servicioBasico.transcribirAudioPCM(new Float32Array(8000));
+  let llamadasConSilencio = 0;
+  const servicioSilencio = new ServicioVozLocal(dirCache, async () => {
+    llamadasConSilencio += 1;
+    return { text: 'No debería transcribirse' };
+  });
+  const advertenciasAudio = [];
+  const advertenciaOriginal = console.warn;
+  let resSilencio;
+  try {
+    console.warn = (...argumentos) => advertenciasAudio.push(argumentos);
+    resSilencio = await servicioSilencio.transcribirAudioPCM(new Float32Array(8000));
+  } finally {
+    console.warn = advertenciaOriginal;
+  }
   assert.equal(resSilencio.exito, false);
   assert.match(resSilencio.mensaje, /No se detectó voz suficiente/i);
+  assert.match(resSilencio.mensaje, /Acércate al micrófono/i);
+  assert.equal(llamadasConSilencio, 0, 'No se llama al ASR si no hay bloques audibles');
+  assert.ok(advertenciasAudio.some((argumentos) => String(argumentos[0]).includes('sin segmentos de voz')));
+  assert.equal(recortarSilencioExterior(new Float32Array(8000)), null);
 
-  // 4. Transcripción exitosa en español con doble buffer / ArrayBuffer y normalización
+  // 4. La voz baja entre pausas se conserva y los silencios exteriores se recortan con margen.
+  let picoVozBaja = 0;
+  let longitudVozBaja = 0;
+  let llamadasVozBaja = 0;
+  const servicioVozBaja = new ServicioVozLocal(dirCache, async (audioPCM) => {
+    llamadasVozBaja += 1;
+    picoVozBaja = Math.max(...Array.from(audioPCM, (muestra) => Math.abs(muestra)));
+    longitudVozBaja = audioPCM.length;
+    return { text: 'Frontales al 50%' };
+  });
+  const grabacionConPausas = new Float32Array(40000);
+  grabacionConPausas.set(generarTonoVoz(8000, 0.0012), 16000);
+  const resultadoVozBaja = await servicioVozBaja.transcribirAudioPCM(grabacionConPausas);
+  assert.equal(resultadoVozBaja.exito, true, 'La señal de voz baja no debe descartarse como silencio');
+  assert.ok(picoVozBaja > 0.02, 'La ganancia debe elevar una señal débil antes del reconocimiento');
+  assert.equal(longitudVozBaja, 14400, 'Recorta silencio exterior, pero conserva 200 ms de margen');
+  assert.equal(llamadasVozBaja, 1, 'No repite la inferencia cuando ya se detectó voz');
+
+  // 5. Transcripción exitosa en español con doble buffer / ArrayBuffer y normalización
   let opcionesRecibidas = null;
   let muestrasRecibidas = null;
   const servicioExito = new ServicioVozLocal(dirCache, async (audioPCM, opciones) => {
@@ -396,14 +432,38 @@ async function ejecutarPruebas() {
   assert.deepEqual(opcionesRecibidas, { language: 'spanish', task: 'transcribe' });
   assert.ok(muestrasRecibidas instanceof Float32Array);
 
-  // 5. Manejo seguro ante alucinación de silencio (texto vacío tras limpiar)
-  const servicioAlucinacion = new ServicioVozLocal(dirCache, async () => ({ text: '[Música]' }));
-  const resVacio = await servicioAlucinacion.transcribirAudioPCM(tono);
+  // 6. Manejo seguro ante alucinación de silencio (texto vacío tras limpiar)
+  let llamadasAlucinacion = 0;
+  const servicioAlucinacion = new ServicioVozLocal(dirCache, async () => {
+    llamadasAlucinacion += 1;
+    return { text: '[Música]' };
+  });
+  const advertenciasVacias = [];
+  const advertenciaVaciaOriginal = console.warn;
+  let resVacio;
+  try {
+    console.warn = (...argumentos) => advertenciasVacias.push(argumentos);
+    resVacio = await servicioAlucinacion.transcribirAudioPCM(tono);
+  } finally {
+    console.warn = advertenciaVaciaOriginal;
+  }
   assert.equal(resVacio.exito, false);
   assert.equal(resVacio.texto, '');
   assert.match(resVacio.mensaje, /No se pudo reconocer ninguna palabra/i);
+  assert.equal(llamadasAlucinacion, 1, 'No reintenta una inferencia vacía sobre el mismo audio');
+  assert.ok(advertenciasVacias.some((argumentos) => String(argumentos[0]).includes('texto vacío')));
 
-  // 6. Tolerancia a fallos de red/modelo sin lanzar excepciones hacia Electron
+  let llamadasTextoParcial = 0;
+  const servicioTextoParcial = new ServicioVozLocal(dirCache, async () => {
+    llamadasTextoParcial += 1;
+    return { text: 'Frontales al' };
+  });
+  const resParcial = await servicioTextoParcial.transcribirAudioPCM(tono);
+  assert.equal(resParcial.exito, true, 'El servicio conserva una transcripción parcial para que la UI la revise');
+  assert.equal(resParcial.texto, 'Frontales al');
+  assert.equal(llamadasTextoParcial, 1, 'No reintenta el ASR con la misma señal');
+
+  // 7. Tolerancia a fallos de red/modelo sin lanzar excepciones hacia Electron
   const servicioSinInternet = new ServicioVozLocal(dirCache, async () => {
     throw new Error('ENOTFOUND huggingface.co');
   });
@@ -412,7 +472,7 @@ async function ejecutarPruebas() {
   assert.equal(resError.estadoModelo, 'ERROR');
   assert.match(resError.mensaje, /caché|internet|texto/i);
 
-  // 7. Inspección local, política offline automática y errores con cachés aisladas
+  // 8. Inspección local, política offline automática y errores con cachés aisladas
   await probarCacheYModoOffline(tono);
 
   console.log('Todos los casos de ServicioVozLocal (RF-06) pasaron exitosamente.');
