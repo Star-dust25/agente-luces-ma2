@@ -11,17 +11,24 @@ require.extensions['.ts'] = (module, filename) => {
 };
 
 const { CATALOGO_GRUPOS } = require('../src/diccionario/TraductorLuces.ts');
-const { bloqueoDeSeguridadCompuesto } = require('../src/seguridadComandos.ts');
+const {
+  bloqueoDeSeguridadCompuesto,
+  validarNumeroCue,
+} = require('../src/seguridadComandos.ts');
 const {
   MAX_PASOS_DESHACER,
+  actualizarEstadoEscena,
   alternarSeleccionGrupo,
   capturarInstantaneaAfectados,
+  construirComandoLiberarProgramador,
+  construirComandoSeleccionGrupos,
   construirComandosColorSeleccion,
   construirComandosIntensidadSeleccion,
   construirComandosRestauracion,
   esSeleccionCompleta,
   formatearResumenSeleccion,
   registrarPasoDeshacer,
+  restablecerEstadoManualGrupos,
 } = require('../src/servicios/operacionesCabina.ts');
 
 console.log('Iniciando pruebas unitarias de operaciones de cabina (multi-selección, Todos y Deshacer):');
@@ -126,5 +133,94 @@ for (let i = 1; i <= 25; i += 1) {
 assert.equal(pila.length, MAX_PASOS_DESHACER);
 assert.equal(pila[0].id, 'paso-25');
 assert.equal(pila[MAX_PASOS_DESHACER - 1].id, 'paso-6');
+
+// 4. Sincronización de selección MA2 (ClearSelection + Group ...) y Liberar (ClearAll)
+const selSimple = construirComandoSeleccionGrupos(['2']);
+assert.deepEqual(selSimple, {
+  accion: 'seleccionar',
+  grupo: '2',
+  valor: '',
+  tipo: 'programador',
+});
+assert.equal(bloqueoDeSeguridadCompuesto([selSimple]), null);
+
+const selMultiple = construirComandoSeleccionGrupos(['4', '1', '2']);
+assert.deepEqual(selMultiple, {
+  accion: 'seleccionar',
+  grupo: '1 + 2 + 4',
+  valor: '',
+  tipo: 'programador',
+});
+assert.equal(bloqueoDeSeguridadCompuesto([selMultiple]), null);
+
+const selTodos = construirComandoSeleccionGrupos(todos);
+assert.deepEqual(selTodos, {
+  accion: 'seleccionar',
+  grupo: '1 thru 6',
+  valor: '',
+  tipo: 'programador',
+});
+assert.equal(bloqueoDeSeguridadCompuesto([selTodos]), null);
+assert.equal(construirComandoSeleccionGrupos([]), null);
+
+const cmdLiberar = construirComandoLiberarProgramador();
+assert.deepEqual(cmdLiberar, {
+  accion: 'liberar',
+  grupo: '',
+  valor: '',
+  tipo: 'programador',
+});
+assert.equal(bloqueoDeSeguridadCompuesto([cmdLiberar]), null);
+
+const gruposRestablecidos = restablecerEstadoManualGrupos(estadoGruposInicial);
+for (const id of Object.keys(gruposRestablecidos)) {
+  assert.equal(gruposRestablecidos[id].intensidad, 0);
+  assert.equal(gruposRestablecidos[id].colorNombre, null);
+  assert.equal(gruposRestablecidos[id].colorHex, null);
+  assert.equal(gruposRestablecidos[id].colorPreset, null);
+  assert.equal(gruposRestablecidos[id].nombre, estadoGruposInicial[id].nombre);
+}
+
+// 5. Estado visual de escenas y validación del destino Ir.
+const escenaInactiva = { estado: 'inactiva', cue: null };
+const comandoSiguiente = {
+  accion: 'siguiente',
+  grupo: '1',
+  executor: '1',
+  valor: '',
+  tipo: 'cue',
+};
+const escenaActiva = actualizarEstadoEscena(escenaInactiva, comandoSiguiente);
+assert.deepEqual(escenaActiva, { estado: 'activa', cue: null });
+
+const escenaCueConocido = actualizarEstadoEscena(escenaActiva, {
+  accion: 'ir_cue',
+  grupo: '1',
+  executor: '1',
+  valor: '2.5',
+  tipo: 'cue',
+});
+assert.deepEqual(escenaCueConocido, { estado: 'activa', cue: '2.5' });
+
+const escenaDetenida = actualizarEstadoEscena(escenaCueConocido, {
+  accion: 'detener',
+  grupo: '1',
+  executor: '1',
+  valor: '',
+  tipo: 'cue',
+});
+assert.deepEqual(escenaDetenida, { estado: 'detenida', cue: '2.5' });
+
+const escenaReiniciada = actualizarEstadoEscena(escenaDetenida, {
+  accion: 'anterior',
+  grupo: '1',
+  executor: '1',
+  valor: '',
+  tipo: 'cue',
+});
+assert.deepEqual(escenaReiniciada, { estado: 'activa', cue: null });
+assert.equal(validarNumeroCue('3.25'), null);
+assert.match(validarNumeroCue('0'), /mayor a 0/);
+assert.match(validarNumeroCue('3; Off 1'), /no es válido/);
 
 console.log('Todas las pruebas de operaciones de cabina pasaron exitosamente.');

@@ -9,12 +9,14 @@ export type TipoAccionLuz =
   | 'siguiente'
   | 'anterior'
   | 'ir_cue'
-  | 'detener';
+  | 'detener'
+  | 'seleccionar'
+  | 'liberar';
 
 /**
  * Parámetros de control soportados por GrandMA2.
  */
-export type TipoParametroLuz = 'intensidad' | 'color' | 'cue';
+export type TipoParametroLuz = 'intensidad' | 'color' | 'cue' | 'programador';
 
 /**
  * Contrato JSON de comandos enviados al proceso principal por IPC.

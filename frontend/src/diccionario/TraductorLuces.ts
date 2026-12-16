@@ -187,7 +187,7 @@ const PALABRAS_CUE_SIGUIENTE = ['siguiente', 'proxima', 'proximo', 'avanzar', 'a
 const PALABRAS_CUE_ANTERIOR = ['anterior', 'previa', 'previo', 'volver', 'vuelve', 'retroceder', 'retrocede', 'atras', 'goback'] as const;
 const PALABRAS_CUE_DETENER = ['detener', 'deten', 'parar', 'para', 'apagar', 'apaga', 'off', 'stop'] as const;
 
-const CARACTERES_INYECCION = /[\r\n;\x00-\x1f]/;
+const CARACTERES_INYECCION = /[\r\n;|\x00-\x1f]/;
 
 const PLANTILLAS_AUTOCOMPLETADO: readonly string[] = [
   'Frontales al 50%',
@@ -284,7 +284,8 @@ export class TraductorLuces {
       .toLowerCase()
       .replace(/[^a-z0-9.%+\-\s]/g, ' ')
       .replace(/\s+/g, ' ')
-      .trim();
+      .trim()
+      .replace(/\.$/, '');
   }
 
   /**
@@ -417,6 +418,13 @@ export class TraductorLuces {
   }
 
   private static dividirEnClausulas(textoOriginal: string): readonly string[] {
+    // Whisper puede separar órdenes independientes con punto seguido de espacio.
+    // Un punto decimal no tiene espacio después y los puntos dobles permanecen inválidos.
+    const segmentosFrase = textoOriginal.split(/(?<!\.)\.(?=\s+\S)/).map((s) => s.trim());
+    if (segmentosFrase.length > 1) {
+      if (segmentosFrase.some((s) => s.length === 0)) return [];
+      return segmentosFrase.flatMap((segmento) => TraductorLuces.dividirEnClausulas(segmento));
+    }
     if (textoOriginal.includes(',')) {
       const segmentosComa = textoOriginal.split(',').map((s) => s.trim());
       if (segmentosComa.some((s) => s.length === 0)) {

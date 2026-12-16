@@ -191,17 +191,17 @@ export function ModalAjustes({
       aria-modal="true"
       aria-labelledby="titulo-modal-ajustes"
     >
-      <div className="modal-caja glass">
+      <div className="modal-caja">
         <div className="modal-cabecera">
           <div>
             <h2 id="titulo-modal-ajustes">Ajustes del Sistema (config.json)</h2>
-            <p className="texto-gris">
+            <p className="texto-secundario">
               Los cambios de red reconectan Telnet y actualizan el diccionario en vivo.
             </p>
           </div>
           <button
             type="button"
-            className="btn-icono"
+            className="btn-icono-barra"
             aria-label="Cerrar ajustes"
             onClick={alCerrar}
           >
@@ -294,20 +294,20 @@ export function ModalAjustes({
 
               <div className="campo-form">
                 <span>Tema visual</span>
-                <div className="selector-tema">
+                <div className="pista-segmentada">
                   <button
                     type="button"
-                    className={`chip-nivel${tema === 'cabina' ? ' activo' : ''}`}
+                    className={`segmento-nivel${tema === 'cabina' ? ' activo' : ''}`}
                     onClick={() => setTema('cabina')}
                   >
                     Modo Cabina (Oscuro)
                   </button>
                   <button
                     type="button"
-                    className={`chip-nivel${tema === 'dia' ? ' activo' : ''}`}
+                    className={`segmento-nivel${tema === 'dia' ? ' activo' : ''}`}
                     onClick={() => setTema('dia')}
                   >
-                    Modo Día (Gris Suave)
+                    Modo Día (Técnico)
                   </button>
                 </div>
               </div>
@@ -329,7 +329,7 @@ export function ModalAjustes({
             <div className="lista-editable">
               {gruposEditables.map((g) => (
                 <div key={g.id} className="fila-editable">
-                  <span className="badge badge-activo">G{g.id}</span>
+                  <span className="etiqueta-grupo-modal">G{g.id}</span>
                   <input
                     type="text"
                     value={g.nombre}
@@ -354,7 +354,7 @@ export function ModalAjustes({
               {coloresEditables.map((c) => (
                 <div key={c.id} className="fila-editable fila-editable-color">
                   <span
-                    className="pastilla-punto-color"
+                    className="muestra-color-modal"
                     style={{ backgroundColor: c.hex }}
                     aria-hidden="true"
                   />
@@ -396,12 +396,12 @@ export function ModalAjustes({
         )}
 
         <div className="modal-pie">
-          <button type="button" className="btn-fantasma" onClick={alCerrar} disabled={guardando}>
+          <button type="button" className="btn-secundario" onClick={alCerrar} disabled={guardando}>
             Cancelar
           </button>
           <button
             type="button"
-            className="btn-carmesi"
+            className="btn-primario"
             onClick={() => void manejarGuardar()}
             disabled={guardando}
           >

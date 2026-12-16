@@ -12,6 +12,8 @@ export const ACCIONES_PERMITIDAS: ReadonlySet<TipoAccionLuz> = new Set<TipoAccio
   'anterior',
   'ir_cue',
   'detener',
+  'seleccionar',
+  'liberar',
 ]);
 
 export const ACCIONES_CUE: ReadonlySet<TipoAccionLuz> = new Set<TipoAccionLuz>([
@@ -21,10 +23,16 @@ export const ACCIONES_CUE: ReadonlySet<TipoAccionLuz> = new Set<TipoAccionLuz>([
   'detener',
 ]);
 
+export const ACCIONES_PROGRAMADOR: ReadonlySet<TipoAccionLuz> = new Set<TipoAccionLuz>([
+  'seleccionar',
+  'liberar',
+]);
+
 export const TIPOS_PARAMETRO_PERMITIDOS: ReadonlySet<TipoParametroLuz> = new Set<TipoParametroLuz>([
   'intensidad',
   'color',
   'cue',
+  'programador',
 ]);
 
 const CARACTERES_CONTROL_O_INYECCION = /[\r\n;\x00-\x1f]/;
@@ -114,6 +122,57 @@ export function validarNumeroCue(numeroCue: string): string | null {
 }
 
 /**
+ * Valida selectores de grupo permitidos para sincronizar la selección con GrandMA2 ("2", "1 + 2 + 4", "1 thru 6").
+ */
+export function validarSeleccionGruposMA2(
+  grupoTexto: string,
+  maxGrupos: number = MAX_GRUPOS_EN_RANGO
+): string | null {
+  if (CARACTERES_CONTROL_O_INYECCION.test(grupoTexto)) {
+    return 'Caracteres no permitidos detectados por seguridad.';
+  }
+
+  const limpio = grupoTexto.trim().replace(/\s+/g, ' ');
+  if (limpio.length === 0) {
+    return 'El grupo indicado para seleccionar no es válido.';
+  }
+
+  const rango = REGEX_RANGO_GRUPO.exec(limpio);
+  if (rango !== null) {
+    return validarRangoGrupos(Number(rango[1]), Number(rango[2]), maxGrupos);
+  }
+
+  if (/^\d+(?:\s*\+\s*\d+)+$/.test(limpio)) {
+    const partes = limpio.split(/\s*\+\s*/);
+    const vistos = new Set<number>();
+    for (const parte of partes) {
+      if (!/^[1-9]\d*$/.test(parte)) {
+        return 'El grupo indicado para seleccionar no es válido.';
+      }
+      const numero = Number(parte);
+      if (numero < 1 || numero > maxGrupos) {
+        return `Los grupos para selección deben estar entre 1 y ${maxGrupos}.`;
+      }
+      if (vistos.has(numero)) {
+        return 'La selección múltiple contiene grupos duplicados.';
+      }
+      vistos.add(numero);
+    }
+    return null;
+  }
+
+  if (/^[1-9]\d*$/.test(limpio)) {
+    const numero = Number(limpio);
+    if (numero >= 1 && numero <= maxGrupos) {
+      return null;
+    }
+    return `Los grupos para selección deben estar entre 1 y ${maxGrupos}.`;
+  }
+
+  return 'El grupo indicado para seleccionar no es válido.';
+}
+
+/**
  * Evalúa las restricciones de seguridad tanto para la vista previa en vivo como para
  * todas las vías de envío hacia la consola GrandMA2.
  *
@@ -164,8 +223,27 @@ export function bloqueoDeSeguridad(
     return null;
   }
 
+  if (comando.tipo === 'programador') {
+    if (!ACCIONES_PROGRAMADOR.has(comando.accion)) {
+      return 'La acción no es compatible con el parámetro programador.';
+    }
+    if (comando.accion === 'liberar') {
+      if ((comando.grupo ?? '').trim().length > 0 || (comando.valor ?? '').trim().length > 0) {
+        return 'La acción liberar (ClearAll) no admite grupo ni valor adicional.';
+      }
+      return null;
+    }
+    if ((comando.valor ?? '').trim().length > 0) {
+      return 'La selección de grupos no admite valor adicional.';
+    }
+    return validarSeleccionGruposMA2(comando.grupo ?? '', MAX_GRUPOS_EN_RANGO);
+  }
+
   if (ACCIONES_CUE.has(comando.accion)) {
     return 'Las acciones de escena solo son compatibles con el parámetro cue.';
+  }
+  if (ACCIONES_PROGRAMADOR.has(comando.accion)) {
+    return 'Las acciones de selección y liberación solo son compatibles con el programador.';
   }
 
   if (comando.tipo === 'color' && comando.accion !== 'color') {

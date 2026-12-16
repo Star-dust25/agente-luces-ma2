@@ -34,6 +34,8 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
         return this.construirComandoColor(comando);
       case 'cue':
         return this.construirComandoCue(comando);
+      case 'programador':
+        return this.construirComandoProgramador(comando);
       default: {
         const tipoNoSoportado: never = comando.tipo;
         throw new Error(`Tipo de parámetro no soportado para GrandMA2: ${String(tipoNoSoportado)}`);
@@ -92,6 +94,66 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
       default:
         throw new Error(`Acción de cue no válida para GrandMA2: "${comando.accion}".`);
     }
+  }
+
+  /**
+   * Traduce acciones del Programador de GrandMA2:
+   * - seleccionar: "ClearSelection\r\nGroup <selector>\r\n"
+   * - liberar: "ClearAll\r\n"
+   */
+  private construirComandoProgramador(comando: ComandoLuces): string {
+    if (
+      ConstructorComandosMA2.EXPRESION_CARACTERES_CONTROL.test(comando.grupo) ||
+      ConstructorComandosMA2.EXPRESION_CARACTERES_CONTROL.test(comando.valor) ||
+      comando.grupo.includes(';') ||
+      comando.valor.includes(';')
+    ) {
+      throw new Error('El comando de programador contiene caracteres de control inválidos.');
+    }
+
+    if (comando.accion === 'liberar') {
+      if (comando.grupo.trim().length > 0 || comando.valor.trim().length > 0) {
+        throw new Error('La acción liberar (ClearAll) no admite grupo ni valor adicional.');
+      }
+      return `ClearAll${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+    }
+
+    if (comando.accion === 'seleccionar') {
+      if (comando.valor.trim().length > 0) {
+        throw new Error('La acción seleccionar no admite valor adicional.');
+      }
+      const selector = this.sanitizarGrupoSeleccion(comando.grupo);
+      return `ClearSelection${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}Group ${selector}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+    }
+
+    throw new Error(`Acción de programador no válida para GrandMA2: "${comando.accion}".`);
+  }
+
+  private sanitizarGrupoSeleccion(grupo: string): string {
+    const limpio = grupo.trim().replace(/\s+/g, ' ');
+    if (/^[1-6]$/.test(limpio)) {
+      return limpio;
+    }
+
+    const rango = /^([1-6])\s+thru\s+([1-6])$/i.exec(limpio);
+    if (rango !== null) {
+      const inicio = Number(rango[1]);
+      const fin = Number(rango[2]);
+      if (inicio <= fin) {
+        return `${inicio} thru ${fin}`;
+      }
+    }
+
+    if (/^[1-6](?:\s*\+\s*[1-6])+$/.test(limpio)) {
+      const partes = limpio.split(/\s*\+\s*/);
+      if (new Set(partes).size === partes.length) {
+        return partes.join(' + ');
+      }
+    }
+
+    throw new Error(
+      `El grupo "${grupo}" no es válido para selección (usa enteros únicos del 1 al 6, suma con + o rango "1 thru 6").`
+    );
   }
 
   /**

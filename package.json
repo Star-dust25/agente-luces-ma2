@@ -1,27 +1,80 @@
 {
   "name": "agente-luces-ma2",
   "version": "1.0.0",
-  "description": "",
+  "description": "Aplicación Electron para controlar grandMA2 onPC mediante texto, voz local y Telnet",
+  "author": "Equipo ClauCode Lights - ITACA Arte y Cultura",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc",
     "watch": "tsc -w",
     "start": "npm run build && electron .",
     "start:all": "npm --prefix frontend run build && npm run build && electron .",
-    "test": "npm run build && node tests/constructorComandosMA2.test.cjs && node tests/gestorConfiguracion.test.cjs && node tests/servicioVozLocal.test.cjs && node tests/clienteTelnetMA2.test.cjs && npm --prefix frontend test"
+    "dist:win": "npm run build && npm --prefix frontend run build && electron-builder --win nsis:x64",
+    "test": "npm run build && node tests/constructorComandosMA2.test.cjs && node tests/gestorConfiguracion.test.cjs && node tests/servicioVozLocal.test.cjs && node tests/clienteTelnetMA2.test.cjs && npm --prefix frontend test",
+    "test:latencia": "npm run build && node tests/latenciaRNF06.test.cjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "electron",
+    "react",
+    "typescript",
+    "grandma2",
+    "telnet",
+    "whisper",
+    "iluminacion"
+  ],
   "type": "commonjs",
   "dependencies": {
-    "@huggingface/transformers": "^4.3.2",
-    "chalk": "^6.0.1"
+    "@huggingface/transformers": "^4.3.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "electron": "^45.3.4",
+    "electron-builder": "^26.18.0",
     "ts-node": "^10.9.2",
     "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "cl.aucode.lights",
+    "productName": "ClauCode Lights",
+    "copyright": "ClauCode Lights",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "frontend/dist/**/*",
+      "config.json",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**/*"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "ClauCode-Lights-${version}-${arch}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ClauCode Lights"
+    }
   }
 }
