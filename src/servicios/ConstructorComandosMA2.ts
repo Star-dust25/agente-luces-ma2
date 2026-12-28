@@ -61,7 +61,13 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
   private construirComandoIntensidad(comando: ComandoLuces): string {
     const grupoNormalizado = this.sanitizarGrupo(comando.grupo);
     const intensidadResuelta = this.resolverValorIntensidad(comando.accion, comando.valor);
-    const fade = comando.fadeSegundos === undefined ? '' : ` Fade ${this.sanitizarFade(comando.fadeSegundos)}`;
+    const fade =
+      comando.fadeSegundos !== undefined
+        ? (() => {
+            const fadeLimpio = this.sanitizarFade(comando.fadeSegundos);
+            return comando.fadeSegundos > 0 ? ` Fade ${fadeLimpio}` : '';
+          })()
+        : '';
     return `Group ${grupoNormalizado} At ${intensidadResuelta}${fade}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
   }
 
@@ -91,7 +97,13 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
         return `Off Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
       case 'ir_cue': {
         const numeroCue = this.sanitizarNumeroCue(comando.valor);
-        const fade = comando.fadeSegundos === undefined ? '' : ` Fade ${this.sanitizarFade(comando.fadeSegundos)}`;
+        const fade =
+          comando.fadeSegundos !== undefined
+            ? (() => {
+                const fadeLimpio = this.sanitizarFade(comando.fadeSegundos);
+                return comando.fadeSegundos > 0 ? ` Fade ${fadeLimpio}` : '';
+              })()
+            : '';
         return `Goto Cue ${numeroCue} Executor ${executor}${fade}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
       }
       case 'guardar': {

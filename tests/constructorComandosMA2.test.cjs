@@ -415,6 +415,28 @@ assert.equal(
   }),
   'Goto Cue 3 Executor 11 Fade 4\r\n'
 );
+// fadeSegundos: 0 nunca debe emitir "Fade 0" (respeta Fade nativo de GrandMA2)
+assert.equal(
+  constructor.construirComando({
+    accion: 'ajustar',
+    grupo: '1',
+    valor: '50',
+    tipo: 'intensidad',
+    fadeSegundos: 0,
+  }),
+  'Group 1 At 50\r\n'
+);
+assert.equal(
+  constructor.construirComando({
+    accion: 'ir_cue',
+    grupo: '11',
+    executor: '11',
+    valor: '3',
+    tipo: 'cue',
+    fadeSegundos: 0,
+  }),
+  'Goto Cue 3 Executor 11\r\n'
+);
 
 // Validación estricta de límites executor 1–210 y fadeSegundos [0, 60] máx 1 decimal
 assert.equal(

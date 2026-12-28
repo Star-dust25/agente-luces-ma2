@@ -7,15 +7,15 @@ Proyecto: ClauCode Lights 1.0.0
 | Metrica | Resultado |
 |---|---|
 | Builds | Backend y frontend completados |
-| Pruebas npm test | 7/7 suites verdes (561 aserciones estáticas / 810 dinámicas) |
-| Latencia local p95 total | 0.364 ms (< 100 ms), loopback habilitado |
+| Pruebas npm test | 7/7 suites verdes (570 aserciones estáticas / 819 dinámicas) |
+| Latencia local p95 total | 0.388 ms (< 100 ms), loopback habilitado |
 | Instalador | `release/ClauCode-Lights-1.0.0-x64.exe` |
-| Tamaño | 173840068 bytes (165.79 MiB) |
-| SHA-256 | `AAB94253E4A6F73392F033407F8849D162CD66BB63A8C8A0F49C5C4D58F4DE92` |
+| Tamaño | 173841227 bytes (165.79 MiB) |
+| SHA-256 | `DA08934C7011443719227E1DE18BF82E708F8BDA1A95809E61977D76B60CCCE9` |
 
 ## Cambios de producto
 
-Se incorporaron steppers de Executor 1-210 y Cue, Accesos Rapidos configurables con soporte Fader `At 100/0`, Guardar escena con confirmacion y reconexion Telnet real. ESCENAS ya no expone Fade: el Fade nativo de los cues se preserva y el Fade explícito solo se añade ante una solicitud mayor que cero. Las pruebas presenciales contra grandMA2 onPC siguen pendientes.
+Se incorporaron steppers etiquetados `Exec` (`1–210`) y `Cue`, **ACCESOS RÁPIDOS** configurables con soporte Fader `At 100/0` (actualizando estado visual solo tras confirmación de envío), botón único **Guardar** con doble confirmación + checkbox **Liberar al guardar** (`ClearAll`) y reconexión Telnet real. ESCENAS no expone campo Fade y nunca se emite `Fade 0`: el Fade nativo de los cues se preserva y el Fade explícito solo se añade ante una solicitud `> 0`. Las pruebas presenciales contra grandMA2 onPC siguen pendientes.
 
 ## Limites
 

@@ -14,7 +14,7 @@ La voz sigue micrófono → PCM mono a 16 kHz → IPC → Whisper local → text
 | --- | --- | --- |
 | Cabecera | Un indicador de conexión muestra **Conectado** tras autenticación Telnet, **Autenticando...** con socket abierto, **Conectando...**, **Reconectando...** o **Sin conexión**; en navegador muestra **Vista navegador**. A su lado están **Reconectar consola** (`ma2:reconectar`), **?**, **Ajustes** y **Blackout**. | Comprobar transiciones con grandMA2 real. El icono invoca `ClienteTelnetMA2.forzarReconexion()` cancelando backoff sin duplicar sockets. |
 | Grupos y control rápido | Cada tarjeta muestra botón Power, porcentaje y barra de intensidad. La barra de control de selección tiene niveles rápidos, slider y nueve presets Pool 4 `4.1`–`4.9`; la rueda CIE76 se retiró por simplificación. El slider cambia la vista mientras se arrastra y confirma al soltar el puntero; con teclado confirma al soltar la tecla. | Comparar con el showfile: el estado local puede no reflejar ejecución física. |
-| Escenas y orden | En la columna derecha, **ESCENAS** contiene selector directo de Executor (`1–210`), `Ir a`, `Fade (s)`, **Anterior**, **Siguiente/Iniciar**, **Detener**, hasta 4 **Accesos Rápidos** y **Guardar** con confirmación y opción `Liberar` (`ClearAll`). **Orden de Iluminación** contiene el campo de texto, **Hablar** y **Ejecutar** (con soporte de Fade, cambio de Executor, Accesos Rápidos y Guardar). | Probar teclado, voz, Fade, Accesos Rápidos, Guardar y cues en Electron. |
+| Escenas y orden | En la columna derecha, **ESCENAS** contiene chips frecuentes y stepper etiquetado **Exec** (`1–210`), transporte **Anterior**, **Siguiente/Iniciar**, **Detener**, stepper etiquetado **Cue** con **↵ Ir**, botón único **Guardar** (doble confirmación 3,5 s) junto al checkbox **Liberar al guardar** (`ClearAll`), y subsección separada **ACCESOS RÁPIDOS** (sin campo Fade propio). **Orden de Iluminación** contiene el campo de texto, **Hablar** y **Ejecutar** (con soporte de Fade explícito `> 0`, cambio de Executor, Accesos Rápidos y Guardar). | Probar teclado, voz, Fade explícito, Accesos Rápidos, Guardar y cues en Electron. |
 | Actividad y avisos | **Actividad** conserva la bitácora; la fila más reciente tiene un destello neutro de **600 ms** en ambos temas. Las filas exitosas son monocromáticas y las fallas usan un acento rojo sobrio. **Deshacer** está junto a **Todos** y **Liberar**; **Limpiar** permanece en Actividad. Los envíos habituales no generan avisos de éxito. | Revisar apariencia, contraste y lectura de avisos en Electron. |
 | Color y tema | RF-05 conserva los nueve presets configurables Pool 4 `4.1`–`4.9`. La rueda CIE76 no forma parte de la versión actual. **Ajustes** ofrece **Modo Cabina (Oscuro)** y **Modo Día (Técnico)**, además de edición de **Accesos Rápidos**. | El preset es el valor enviado; HEX es solo referencia visual. |
 
@@ -68,15 +68,15 @@ También quedaron registrados, en esa fecha, el descarte de órdenes pendientes 
 | H4-10 | V | Prueba manual de la rueda cromática CIE76. | NO APLICA / RETIRADO | Rueda retirada por simplificación; RF-05 se conserva mediante los nueve presets Pool 4. |
 | ACEPTACIÓN | A | Aprobación del Club de Arte y Cultura. | PENDIENTE MANUAL | No hay acta ni prueba de campo cerrada. |
 
-## Verificación automática del bloque final — 27-12-2026
+## Verificación automática del bloque final — 28-12-2026
 
-`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites (561 aserciones estáticas / 810 dinámicas)**. El benchmark secuencial de Telnet simulado sobre loopback midió **0.364 ms de p95 total local** (objetivo local `< 100 ms`); no incluye Electron, grandMA2 real ni luminarias.
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites (570 aserciones estáticas / 819 dinámicas)**. El benchmark secuencial de Telnet simulado sobre loopback midió **0.388 ms de p95 total local** (objetivo local `< 100 ms`); no incluye Electron, grandMA2 real ni luminarias.
 
 Se verificaron **0 usos de `any`** en `src/` y `frontend/src/` y **0 clases CSS huérfanas** en `frontend/src/styles.css`. La inspección presencial en Electron y la operación física con grandMA2 onPC permanecen pendientes.
 
 ### Actualización de comportamiento — 28-12-2026
 
-ESCENAS ya no muestra Fade (s); Siguiente/Anterior/Ir/Detener envían sintaxis sin tiempos salvo Fade explícito solicitado por el usuario. Executor/Cue usan steppers. Los Accesos Rápidos están separados y los Fader Executors 1-90 alternan `Executor N At 100/0`.
+ESCENAS ya no muestra campo Fade; Siguiente/Anterior/Ir/Detener envían sintaxis sin tiempos y nunca se emite `Fade 0` (solo se añade Fade explícito `> 0` por texto/voz). Los steppers están etiquetados como `Exec` y `Cue`, el botón único `Guardar` usa doble confirmación junto al checkbox `Liberar al guardar`, y los **ACCESOS RÁPIDOS** están separados con badges legibles y alternan `Executor N At 100/0` en Fader Executors `1–90` tras confirmar envío.
 
 ## Riesgos y cierre
 

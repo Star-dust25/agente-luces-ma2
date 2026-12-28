@@ -185,7 +185,9 @@ function posicionarMenu(x: number, y: number): { left: number; top: number } {
 
 function construirSintaxisDesdePayload(payload: ComandoLuces): string {
   const sufijoFade =
-    payload.fadeSegundos !== undefined ? ` Fade ${payload.fadeSegundos}` : '';
+    payload.fadeSegundos !== undefined && payload.fadeSegundos > 0
+      ? ` Fade ${payload.fadeSegundos}`
+      : '';
 
   if (payload.tipo === 'executor') {
     const exec = payload.executor ?? payload.grupo;
@@ -1299,21 +1301,30 @@ export default function App() {
     async (acceso: NonNullable<ConfiguracionSistemaMA2['accesosRapidos']>[number]) => {
       const executor = String(acceso.executor);
       const esFader = acceso.executor >= 1 && acceso.executor <= 90;
+      const activoPrevio = accesosRapidosActivos[acceso.id] === true;
       let accion: ComandoLuces['accion'] = acceso.accion;
+      let nuevoEstadoActivo: boolean | null = null;
+
       if (acceso.accion === 'toggle') {
-          const activo = accesosRapidosActivos[acceso.id] === true;
-          setAccesosRapidosActivos((actual) => ({ ...actual, [acceso.id]: !activo }));
+        nuevoEstadoActivo = !activoPrevio;
         if (esFader) {
-          accion = activo ? 'off' : 'on';
+          accion = activoPrevio ? 'off' : 'on';
         }
       } else if (acceso.accion === 'on' || acceso.accion === 'go') {
-          setAccesosRapidosActivos((actual) => ({ ...actual, [acceso.id]: true }));
+        nuevoEstadoActivo = true;
+      } else if (acceso.accion === 'off') {
+        nuevoEstadoActivo = false;
       }
-      await despacharLoteComandos(
+
+      const enviado = await despacharLoteComandos(
         [{ accion, grupo: executor, valor: '', tipo: 'executor', executor }],
         `${acceso.nombre} · Exec ${executor}`,
         { textoOriginal: acceso.nombre, registrarDeshacer: false }
       );
+
+      if (enviado && nuevoEstadoActivo !== null) {
+        setAccesosRapidosActivos((actual) => ({ ...actual, [acceso.id]: nuevoEstadoActivo }));
+      }
     },
     [accesosRapidosActivos, despacharLoteComandos]
   );

@@ -118,16 +118,19 @@ export function ColumnaDerechaConsola({
               </button>
             ))}
           </div>
-          <div
-            className="stepper stepper-executor"
-            onWheel={(evento) => {
-              evento.preventDefault();
-              ajustarExecutor(evento.deltaY < 0 ? 1 : -1);
-            }}
-          >
-            <button type="button" onClick={() => ajustarExecutor(-1)} aria-label="Disminuir executor">-</button>
-            <span className="stepper-valor" aria-label={`Executor activo ${executorPorDefecto}`}>{executorPorDefecto}</span>
-            <button type="button" onClick={() => ajustarExecutor(1)} aria-label="Aumentar executor">+</button>
+          <div className="stepper-grupo">
+            <span className="stepper-etiqueta">Exec</span>
+            <div
+              className="stepper stepper-executor"
+              onWheel={(evento) => {
+                evento.preventDefault();
+                ajustarExecutor(evento.deltaY < 0 ? 1 : -1);
+              }}
+            >
+              <button type="button" onClick={() => ajustarExecutor(-1)} aria-label="Disminuir executor">-</button>
+              <span className="stepper-valor" aria-label={`Executor activo ${executorPorDefecto}`}>{executorPorDefecto}</span>
+              <button type="button" onClick={() => ajustarExecutor(1)} aria-label="Aumentar executor">+</button>
+            </div>
           </div>
         </div>
 
@@ -168,27 +171,29 @@ export function ColumnaDerechaConsola({
 
         <div className="fila-cue-guardar">
           <div className="fila-cue-principal">
-            <div className="stepper stepper-cue">
-              <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">-</button>
-              <input
-                id="cue-numero"
-                inputMode="decimal"
-                aria-label="Número de escena"
-                value={cueNumeroInput}
-                onChange={(evento) => alCambiarCueNumero(evento.target.value)}
-                onKeyDown={(evento) => {
-                  if (evento.key === 'Enter') {
-                    evento.preventDefault();
-                    alEjecutarAccionCue('ir_cue');
-                  }
-                }}
-              />
-              <button type="button" onClick={() => ajustarCue(1)} aria-label="Aumentar cue">+</button>
+            <div className="stepper-grupo">
+              <label htmlFor="cue-numero" className="stepper-etiqueta">Cue</label>
+              <div className="stepper stepper-cue">
+                <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">-</button>
+                <input
+                  id="cue-numero"
+                  inputMode="decimal"
+                  aria-label="Número de escena"
+                  value={cueNumeroInput}
+                  onChange={(evento) => alCambiarCueNumero(evento.target.value)}
+                  onKeyDown={(evento) => {
+                    if (evento.key === 'Enter') {
+                      evento.preventDefault();
+                      alEjecutarAccionCue('ir_cue');
+                    }
+                  }}
+                />
+                <button type="button" onClick={() => ajustarCue(1)} aria-label="Aumentar cue">+</button>
+              </div>
             </div>
             <button type="button" className="btn-ir-escena accion-cue" onClick={() => alEjecutarAccionCue('ir_cue')} title="Ir a cue">↵ Ir</button>
           </div>
           <div className="fila-guardar-acciones">
-            <button type="button" className="accion-cue" onClick={() => alGuardarEscena(true)}>✓ Liberar</button>
             {confirmandoGuardar ? (
               <button
                 type="button"

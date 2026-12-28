@@ -914,6 +914,7 @@ export class TraductorLuces {
       valor: '',
       tipo: 'executor',
     };
+    const esFaderExecutor = elegido.executor >= 1 && elegido.executor <= 90;
     const verboMA2 =
       accionResuelta === 'on'
         ? 'On'
@@ -922,7 +923,12 @@ export class TraductorLuces {
           : accionResuelta === 'go'
             ? 'Go'
             : 'Toggle';
-    const sintaxis = `${verboMA2} Executor ${execStr}`;
+    const sintaxis =
+      esFaderExecutor && accionResuelta === 'on'
+        ? `Executor ${execStr} At 100`
+        : esFaderExecutor && accionResuelta === 'off'
+          ? `Executor ${execStr} At 0`
+          : `${verboMA2} Executor ${execStr}`;
 
     return {
       exito: true,
@@ -1069,15 +1075,17 @@ export class TraductorLuces {
         );
       }
 
+      const tieneFadePositivo =
+        fade.encontrado && fade.valor !== undefined && fade.valor > 0;
       const payload: ComandoLuces = {
         accion: 'ir_cue',
         grupo: executor,
         executor,
         valor: cueStr,
         tipo: 'cue',
-        ...(fade.encontrado && fade.valor !== undefined ? { fadeSegundos: fade.valor } : {}),
+        ...(tieneFadePositivo ? { fadeSegundos: fade.valor } : {}),
       };
-      const sufijoFade = fade.encontrado && fade.valor !== undefined ? ` Fade ${fade.valor}` : '';
+      const sufijoFade = tieneFadePositivo ? ` Fade ${fade.valor}` : '';
       const sintaxis = `Goto Cue ${cueStr} Executor ${executor}${sufijoFade}`;
 
       return {
@@ -1091,7 +1099,7 @@ export class TraductorLuces {
         resumenesComandos: [`Ir al Cue ${cueStr} (Exec ${executor})${sufijoFade}`],
         etiquetaGrupo: `Executor ${executor}`,
         etiquetaAccion: `Ir a Cue ${cueStr}`,
-        etiquetaValor: fade.encontrado && fade.valor !== undefined ? `${cueStr} (${fade.valor}s)` : cueStr,
+        etiquetaValor: tieneFadePositivo ? `${cueStr} (${fade.valor}s)` : cueStr,
       };
     }
 
@@ -1240,7 +1248,10 @@ export class TraductorLuces {
     }
     const textoParaGrupos = fadeExtraido.textoSinFade;
     const palabrasParaGrupos = textoParaGrupos.split(' ').filter((p) => p.length > 0);
-    const fadeSegundos = fadeExtraido.encontrado ? fadeExtraido.valor : undefined;
+    const fadeSegundos =
+      fadeExtraido.encontrado && fadeExtraido.valor !== undefined && fadeExtraido.valor > 0
+        ? fadeExtraido.valor
+        : undefined;
     const sufijoFade = fadeSegundos !== undefined ? ` Fade ${fadeSegundos}` : '';
 
     // 1. Detección de acciones contradictorias: encender y apagar a la vez

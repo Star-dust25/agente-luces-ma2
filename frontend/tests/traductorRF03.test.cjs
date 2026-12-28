@@ -558,6 +558,17 @@ console.log('Iniciando batería de pruebas automatizadas RF-03:');
   assert.equal(fadeCue.sintaxisMA2, 'Goto Cue 2 Executor 1 Fade 3');
   assert.equal(fadeCue.comandoPayload.fadeSegundos, 3);
 
+  // "en 0 segundos" no debe agregar "Fade 0" a la vista previa ni al payload
+  const fadeCeroInt = TraductorLuces.interpretarOrden('frontales al 50% en 0 segundos');
+  assert.equal(fadeCeroInt.exito, true);
+  assert.equal(fadeCeroInt.sintaxisMA2, 'Group 1 At 50');
+  assert.equal(fadeCeroInt.comandoPayload.fadeSegundos, undefined);
+
+  const fadeCeroCue = TraductorLuces.interpretarOrden('ir a escena 2 en 0 segundos');
+  assert.equal(fadeCeroCue.exito, true);
+  assert.equal(fadeCeroCue.sintaxisMA2, 'Goto Cue 2 Executor 1');
+  assert.equal(fadeCeroCue.comandoPayload.fadeSegundos, undefined);
+
   // Rechazo de Fade inválido (> 60 o negativo o > 1 decimal)
   const fadeExcedido = TraductorLuces.interpretarOrden('frontales al 50% en 65 segundos');
   assert.equal(fadeExcedido.exito, false);
@@ -589,12 +600,12 @@ console.log('Iniciando batería de pruebas automatizadas RF-03:');
 
   const accesoOn = TraductorLuces.interpretarOrden('activar luz de sala');
   assert.equal(accesoOn.exito, true);
-  assert.equal(accesoOn.sintaxisMA2, 'On Executor 15');
+  assert.equal(accesoOn.sintaxisMA2, 'Executor 15 At 100');
   assert.equal(accesoOn.comandoPayload.accion, 'on');
 
   const accesoOff = TraductorLuces.interpretarOrden('apagar luz de sala');
   assert.equal(accesoOff.exito, true);
-  assert.equal(accesoOff.sintaxisMA2, 'Off Executor 15');
+  assert.equal(accesoOff.sintaxisMA2, 'Executor 15 At 0');
   assert.equal(accesoOff.comandoPayload.accion, 'off');
 
   const accesoAlias = TraductorLuces.interpretarOrden('lanzar aplausos');
