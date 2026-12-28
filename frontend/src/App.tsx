@@ -189,6 +189,13 @@ function construirSintaxisDesdePayload(payload: ComandoLuces): string {
 
   if (payload.tipo === 'executor') {
     const exec = payload.executor ?? payload.grupo;
+    const numero = Number(exec);
+    if (Number.isFinite(numero) && numero >= 1 && numero <= 90) {
+      if (payload.accion === 'on') return `Executor ${exec} At 100`;
+      if (payload.accion === 'off') return `Executor ${exec} At 0`;
+      if (payload.accion === 'go') return `Go Executor ${exec}`;
+      return `Toggle Executor ${exec}`;
+    }
     const verbo =
       payload.accion === 'on'
         ? 'On'
@@ -252,6 +259,7 @@ export default function App() {
     estado: 'inactiva',
     cue: null,
   });
+  const [accesosRapidosActivos, setAccesosRapidosActivos] = useState<Readonly<Record<string, boolean>>>({});
   const [guardandoAjustes, setGuardandoAjustes] = useState<boolean>(false);
 
   const [orden, setOrden] = useState<string>('');
@@ -1290,13 +1298,24 @@ export default function App() {
   const ejecutarAccesoRapido = useCallback(
     async (acceso: NonNullable<ConfiguracionSistemaMA2['accesosRapidos']>[number]) => {
       const executor = String(acceso.executor);
+      const esFader = acceso.executor >= 1 && acceso.executor <= 90;
+      let accion: ComandoLuces['accion'] = acceso.accion;
+      if (acceso.accion === 'toggle') {
+          const activo = accesosRapidosActivos[acceso.id] === true;
+          setAccesosRapidosActivos((actual) => ({ ...actual, [acceso.id]: !activo }));
+        if (esFader) {
+          accion = activo ? 'off' : 'on';
+        }
+      } else if (acceso.accion === 'on' || acceso.accion === 'go') {
+          setAccesosRapidosActivos((actual) => ({ ...actual, [acceso.id]: true }));
+      }
       await despacharLoteComandos(
-        [{ accion: acceso.accion, grupo: executor, valor: '', tipo: 'executor', executor }],
+        [{ accion, grupo: executor, valor: '', tipo: 'executor', executor }],
         `${acceso.nombre} · Exec ${executor}`,
         { textoOriginal: acceso.nombre, registrarDeshacer: false }
       );
     },
-    [despacharLoteComandos]
+    [accesosRapidosActivos, despacharLoteComandos]
   );
 
   const guardarEscena = useCallback(
@@ -1588,14 +1607,14 @@ export default function App() {
             TraductorLuces.configurarCatalogoDinamico({ executorPorDefecto: valor });
           }}
           accesosRapidos={configuracion.accesosRapidos ?? []}
+          accesosRapidosActivos={accesosRapidosActivos}
           alEjecutarAccesoRapido={(acceso) => void ejecutarAccesoRapido(acceso)}
           alGuardarEscena={(liberar) => void guardarEscena(liberar)}
           cueNumeroInput={cueNumeroInput}
           estadoEscena={estadoEscena}
           logs={logs}
           alCambiarCueNumero={setCueNumeroInput}
-          alEjecutarAccionCue={(accion, fadeSegundos) =>
-            void ejecutarAccionCue(accion, fadeSegundos)}
+          alEjecutarAccionCue={(accion) => void ejecutarAccionCue(accion)}
           alLimpiarLogs={() => setLogs([])}
           alAbrirMenuLog={abrirMenuLog}
         />

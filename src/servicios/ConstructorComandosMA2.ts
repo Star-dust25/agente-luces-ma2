@@ -110,6 +110,21 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
 
   private construirComandoExecutor(comando: ComandoLuces): string {
     const executor = this.sanitizarExecutor(comando.executor ?? comando.grupo);
+    const numeroExecutor = Number(executor);
+    if (numeroExecutor >= 1 && numeroExecutor <= 90) {
+      switch (comando.accion) {
+        case 'on':
+          return `Executor ${executor} At 100${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+        case 'off':
+          return `Executor ${executor} At 0${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+        case 'go':
+          return `Go Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+        case 'toggle':
+          return `Toggle Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+        default:
+          throw new Error(`Acción de executor no válida: "${comando.accion}".`);
+      }
+    }
     switch (comando.accion) {
       case 'toggle':
         return `Toggle Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;

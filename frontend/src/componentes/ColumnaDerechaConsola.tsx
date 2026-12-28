@@ -1,7 +1,6 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useEffect, useState } from 'react';
 import {
-  ArrowElbowDownLeft,
   Broom,
   DotsThreeVertical,
   Play,
@@ -29,6 +28,7 @@ interface PropiedadesColumnaDerecha {
   readonly executorPorDefecto: number;
   readonly alCambiarExecutor: (executor: number) => void;
   readonly accesosRapidos: readonly AccesoRapidoMA2[];
+  readonly accesosRapidosActivos: Readonly<Record<string, boolean>>;
   readonly alEjecutarAccesoRapido: (acceso: AccesoRapidoMA2) => void;
   readonly alGuardarEscena: (liberar: boolean) => void;
   readonly cueNumeroInput: string;
@@ -36,8 +36,7 @@ interface PropiedadesColumnaDerecha {
   readonly logs: readonly RegistroLogCabina[];
   readonly alCambiarCueNumero: (valor: string) => void;
   readonly alEjecutarAccionCue: (
-    accion: 'siguiente' | 'anterior' | 'ir_cue' | 'detener',
-    fadeSegundos?: number
+    accion: 'siguiente' | 'anterior' | 'ir_cue' | 'detener'
   ) => void;
   readonly alLimpiarLogs: () => void;
   readonly alAbrirMenuLog: (evento: ReactMouseEvent<HTMLElement>, idLog: string) => void;
@@ -47,6 +46,7 @@ export function ColumnaDerechaConsola({
   executorPorDefecto,
   alCambiarExecutor,
   accesosRapidos,
+  accesosRapidosActivos,
   alEjecutarAccesoRapido,
   alGuardarEscena,
   cueNumeroInput,
@@ -59,7 +59,6 @@ export function ColumnaDerechaConsola({
 }: PropiedadesColumnaDerecha) {
   const [confirmandoGuardar, setConfirmandoGuardar] = useState(false);
   const [liberarTrasGuardar, setLiberarTrasGuardar] = useState(true);
-  const [fadeSegundos, setFadeSegundos] = useState('0');
   useEffect(() => {
     if (!confirmandoGuardar) return;
     const temporizador = window.setTimeout(() => setConfirmandoGuardar(false), 3500);
@@ -73,13 +72,14 @@ export function ColumnaDerechaConsola({
     };
   }, [confirmandoGuardar]);
 
-  const fadeNormalizado = Number(fadeSegundos);
-  const fadeValido =
-    fadeSegundos.trim().length > 0 &&
-    Number.isFinite(fadeNormalizado) &&
-    fadeNormalizado >= 0 &&
-    fadeNormalizado <= 60 &&
-    Math.abs(fadeNormalizado * 10 - Math.round(fadeNormalizado * 10)) < 0.000001;
+  const cueNumero = Number(cueNumeroInput);
+  const ajustarCue = (delta: number) => {
+    const base = Number.isFinite(cueNumero) && cueNumero > 0 ? cueNumero : 1;
+    alCambiarCueNumero(String(Math.max(1, base + delta)));
+  };
+  const ajustarExecutor = (delta: number) =>
+    alCambiarExecutor(Math.min(210, Math.max(1, executorPorDefecto + delta)));
+  const chipsExecutor = Array.from(new Set([1, 11, 14, 15, executorPorDefecto])).slice(0, 5);
 
   return (
     <aside className="columna-derecha">
@@ -105,80 +105,30 @@ export function ColumnaDerechaConsola({
           </span>
         </div>
 
-        <div className="controles-escenas">
-          <label className="control-escena control-executor">
-            <span>Exec</span>
-            <input
-              type="number"
-              min={1}
-              max={210}
-              step={1}
-              value={executorPorDefecto}
-              onChange={(evento) => {
-                const valor = Number(evento.target.value);
-                if (Number.isInteger(valor) && valor >= 1 && valor <= 210) {
-                  alCambiarExecutor(valor);
-                }
-              }}
-              aria-label="Executor activo"
-            />
-          </label>
-
-          <div className="control-escena control-cue">
-            <label htmlFor="cue-numero">Cue</label>
-            <input
-              id="cue-numero"
-              type="number"
-              min={1}
-              step={0.1}
-              className="input-escena"
-              aria-label="Número de escena"
-              value={cueNumeroInput}
-              onChange={(e) => alCambiarCueNumero(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (fadeValido) alEjecutarAccionCue('ir_cue', fadeNormalizado > 0 ? fadeNormalizado : undefined);
-                }
-              }}
-              placeholder="1"
-            />
-            <button
-              type="button"
-              className="btn-ir-escena"
-              disabled={cueNumeroInput.trim().length === 0 || !fadeValido}
-              onClick={() =>
-                alEjecutarAccionCue('ir_cue', fadeNormalizado > 0 ? fadeNormalizado : undefined)
-              }
-            >
-              <ArrowElbowDownLeft size={12} weight="bold" aria-hidden="true" />
-              <span>Ir</span>
-            </button>
+        <div className="fila-executor">
+          <div className="chips-executor" aria-label="Executores frecuentes">
+            {chipsExecutor.map((executor) => (
+              <button
+                type="button"
+                key={executor}
+                className={executor === executorPorDefecto ? 'activo' : ''}
+                onClick={() => alCambiarExecutor(executor)}
+              >
+                E{executor}
+              </button>
+            ))}
           </div>
-
-          <label className="control-escena control-fade">
-            <span>Fade (s)</span>
-            <input
-              type="number"
-              min={0}
-              max={60}
-              step={0.1}
-              value={fadeSegundos}
-              onChange={(evento) => setFadeSegundos(evento.target.value)}
-              aria-invalid={!fadeValido}
-              aria-label="Fade en segundos"
-            />
-          </label>
-
-          {accesosRapidos.length > 0 && (
-            <div className="accesos-rapidos" aria-label="Accesos rápidos de cabina">
-              {accesosRapidos.slice(0, 4).map((acceso) => (
-                <button type="button" key={acceso.id} onClick={() => alEjecutarAccesoRapido(acceso)}>
-                  {acceso.nombre}
-                </button>
-              ))}
-            </div>
-          )}
+          <div
+            className="stepper stepper-executor"
+            onWheel={(evento) => {
+              evento.preventDefault();
+              ajustarExecutor(evento.deltaY < 0 ? 1 : -1);
+            }}
+          >
+            <button type="button" onClick={() => ajustarExecutor(-1)} aria-label="Disminuir executor">-</button>
+            <span className="stepper-valor" aria-label={`Executor activo ${executorPorDefecto}`}>{executorPorDefecto}</span>
+            <button type="button" onClick={() => ajustarExecutor(1)} aria-label="Aumentar executor">+</button>
+          </div>
         </div>
 
         <div className="transporte-escenas">
@@ -186,7 +136,7 @@ export function ColumnaDerechaConsola({
             type="button"
             className="btn-transporte"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => alEjecutarAccionCue('anterior')}
+            onClick={() => { alEjecutarAccionCue('anterior'); ajustarCue(-1); }}
             title={`Retroceder escena (Executor ${executorPorDefecto})`}
           >
             <SkipBack size={13} weight="duotone" aria-hidden="true" />
@@ -197,7 +147,7 @@ export function ColumnaDerechaConsola({
             type="button"
             className={`btn-primario btn-transporte-principal${estadoEscena.estado === 'detenida' ? ' transporte-reiniciar' : ''}`}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => alEjecutarAccionCue('siguiente')}
+            onClick={() => { alEjecutarAccionCue('siguiente'); ajustarCue(1); }}
             title={`${estadoEscena.estado === 'detenida' ? 'Iniciar' : 'Siguiente'} escena (Executor ${executorPorDefecto})`}
           >
             <Play size={13} weight="fill" aria-hidden="true" />
@@ -216,19 +166,57 @@ export function ColumnaDerechaConsola({
           </button>
         </div>
 
-        <div className="guardar-escena">
-          <label>
-            <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
-            Liberar
-          </label>
-          {confirmandoGuardar ? (
-            <button type="button" onClick={() => { alGuardarEscena(liberarTrasGuardar); setConfirmandoGuardar(false); }}>
-              Confirmar Guardar
-            </button>
-          ) : (
-            <button type="button" onClick={() => setConfirmandoGuardar(true)}>Guardar</button>
+        <div className="fila-cue-guardar">
+          <div className="stepper stepper-cue">
+            <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">-</button>
+            <input
+              id="cue-numero"
+              inputMode="decimal"
+              aria-label="Número de escena"
+              value={cueNumeroInput}
+              onChange={(evento) => alCambiarCueNumero(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter') {
+                  evento.preventDefault();
+                  alEjecutarAccionCue('ir_cue');
+                }
+              }}
+            />
+            <button type="button" onClick={() => ajustarCue(1)} aria-label="Aumentar cue">+</button>
+          </div>
+          <button type="button" className="btn-ir-escena" onClick={() => alEjecutarAccionCue('ir_cue')} title="Ir a cue">↵ Ir</button>
+          <button type="button" onClick={() => alGuardarEscena(true)}>✓ Liberar</button>
+          <button type="button" onClick={() => setConfirmandoGuardar(true)}>{confirmandoGuardar ? 'Confirmar' : 'Guardar'}</button>
+          {confirmandoGuardar && (
+            <button type="button" onClick={() => { alGuardarEscena(liberarTrasGuardar); setConfirmandoGuardar(false); ajustarCue(1); }}>Confirmar Guardar</button>
           )}
+          <label className="liberar-guardar">
+            <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
+            Liberar al guardar
+          </label>
         </div>
+
+        {accesosRapidos.length > 0 && (
+          <div className="accesos-rapidos" aria-label="Accesos rápidos de cabina">
+            <div className="titulo-accesos"><span>ACCESOS RÁPIDOS</span></div>
+            {accesosRapidos.slice(0, 4).map((acceso) => {
+              const activo = accesosRapidosActivos[acceso.id] === true;
+              return (
+                <button
+                  type="button"
+                  key={acceso.id}
+                  className={activo ? 'activo' : ''}
+                  aria-pressed={activo}
+                  title={`E${acceso.executor} · ${activo ? 'Encendido' : 'Apagado'}`}
+                  onClick={() => alEjecutarAccesoRapido(acceso)}
+                >
+                  <span>{acceso.nombre}</span>
+                  <small>E{acceso.executor}</small>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Módulo Inferior: Actividad (Bitácora de Cabina) */}

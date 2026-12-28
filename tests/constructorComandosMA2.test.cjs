@@ -332,7 +332,11 @@ assert.equal(
 );
 assert.equal(
   constructor.construirComando({ accion: 'on', grupo: '14', executor: '14', valor: '', tipo: 'executor' }),
-  'On Executor 14\r\n'
+  'Executor 14 At 100\r\n'
+);
+assert.equal(
+  constructor.construirComando({ accion: 'off', grupo: '15', executor: '15', valor: '', tipo: 'executor' }),
+  'Executor 15 At 0\r\n'
 );
 assert.equal(
   constructor.construirComando({ accion: 'off', grupo: '101', executor: '101', valor: '', tipo: 'executor' }),

@@ -15,7 +15,7 @@ Proyecto: ClauCode Lights 1.0.0
 
 ## Cambios de producto
 
-Se incorporaron selector de Executor 1-210, Accesos Rapidos configurables, Fade para intensidad y escenas, Guardar escena con confirmacion y reconexion Telnet real. Las pruebas presenciales contra grandMA2 onPC siguen pendientes.
+Se incorporaron steppers de Executor 1-210 y Cue, Accesos Rapidos configurables con soporte Fader `At 100/0`, Guardar escena con confirmacion y reconexion Telnet real. ESCENAS ya no expone Fade: el Fade nativo de los cues se preserva y el Fade explícito solo se añade ante una solicitud mayor que cero. Las pruebas presenciales contra grandMA2 onPC siguen pendientes.
 
 ## Limites
 

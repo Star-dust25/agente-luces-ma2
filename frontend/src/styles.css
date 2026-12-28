@@ -1742,9 +1742,7 @@ input:focus-visible {
 }
 
 .controles-escenas {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  display: block;
   gap: 8px;
   min-width: 0;
   width: 100%;
@@ -1785,50 +1783,20 @@ input:focus-visible {
   opacity: 0.74;
 }
 
-.control-escena {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  color: var(--texto-secundario);
-  font-size: 0.68rem;
-  white-space: nowrap;
-}
-
-.control-escena input {
-  box-sizing: border-box;
-  height: 26px;
-  border-radius: 5px;
-  border: 1px solid var(--borde-interactivo);
-  background: var(--superficie-input);
-  color: var(--texto-primario);
-  font-size: 0.74rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.control-executor input {
-  width: 60px;
-}
-
-.control-cue {
-  flex: 0 1 auto;
-}
-
-.control-cue .input-escena {
-  width: 56px;
-  padding: 0 6px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
-.control-fade input {
-  width: 58px;
-  padding: 0 4px;
-}
-
-.lienzo[data-tema='dia'] .input-escena {
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
-}
+.fila-executor { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+.chips-executor { display: flex; gap: 3px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.chips-executor button { height: 26px; min-width: 36px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--borde-estructura); background: var(--superficie-control); color: var(--texto-secundario); font-size: 0.66rem; }
+.chips-executor button.activo { border-color: var(--acento); color: var(--acento); background: rgba(245, 158, 11, 0.12); }
+.stepper { display: grid; grid-template-columns: 26px minmax(32px, 44px) 26px; height: 28px; align-items: stretch; }
+.stepper button { border: 1px solid var(--borde-interactivo); background: var(--superficie-control); color: var(--texto-primario); padding: 0; }
+.stepper button:first-child { border-radius: 5px 0 0 5px; }
+.stepper button:last-child { border-radius: 0 5px 5px 0; }
+.stepper-valor, .stepper input { display: flex; align-items: center; justify-content: center; min-width: 0; border-width: 1px 0; border-style: solid; border-color: var(--borde-interactivo); background: var(--superficie-input); color: var(--texto-primario); text-align: center; font-variant-numeric: tabular-nums; }
+.stepper input { width: 44px; border-radius: 0; outline: none; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.stepper-cue { grid-template-columns: 26px 44px 26px; flex: 0 0 auto; }
+.fila-cue-guardar { display: flex; align-items: center; gap: 5px; width: 100%; margin-top: 6px; min-width: 0; }
+.fila-cue-guardar > button { height: 28px; min-width: 0; }
 
 .btn-ir-escena {
   display: inline-flex;
@@ -1898,50 +1866,31 @@ input:focus-visible {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  flex: 1 0 100%;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--borde-estructura);
 }
 
-.accesos-rapidos button,
-.guardar-escena button {
+.titulo-accesos { grid-column: 1 / -1; color: var(--texto-secundario); font-size: 0.58rem; letter-spacing: 0.12em; }
+.titulo-accesos::after { content: ''; display: inline-block; width: 28px; height: 1px; margin-left: 6px; vertical-align: middle; background: var(--borde-estructura); }
+.accesos-rapidos button {
+  position: relative;
   min-width: 0;
-  height: 28px;
+  height: 36px;
   border: 1px solid var(--borde-estructura);
   border-radius: 6px;
   background: var(--superficie-control);
   color: var(--texto-primario);
   font-size: 0.68rem;
   cursor: pointer;
-}
-
-.guardar-escena {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  font-size: 0.68rem;
-}
-
-.guardar-escena button {
-  width: 82px;
-  flex: 0 0 82px;
-  height: 28px;
-  padding: 0 4px;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-
-.guardar-escena label {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
+.accesos-rapidos button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accesos-rapidos button small { position: absolute; right: 3px; bottom: 2px; color: var(--texto-secundario); font-size: 0.52rem; }
+.accesos-rapidos button.activo { border-color: #f59e0b; background: rgba(245, 158, 11, 0.18); color: #fbbf24; box-shadow: inset 0 0 8px rgba(245, 158, 11, 0.18); }
 
 .btn-transporte {
   border: 1px solid var(--borde-interactivo);

@@ -74,6 +74,10 @@ También quedaron registrados, en esa fecha, el descarte de órdenes pendientes 
 
 Se verificaron **0 usos de `any`** en `src/` y `frontend/src/` y **0 clases CSS huérfanas** en `frontend/src/styles.css`. La inspección presencial en Electron y la operación física con grandMA2 onPC permanecen pendientes.
 
+### Actualización de comportamiento — 28-12-2026
+
+ESCENAS ya no muestra Fade (s); Siguiente/Anterior/Ir/Detener envían sintaxis sin tiempos salvo Fade explícito solicitado por el usuario. Executor/Cue usan steppers. Los Accesos Rápidos están separados y los Fader Executors 1-90 alternan `Executor N At 100/0`.
+
 ## Riesgos y cierre
 
 La cápsula muestra errores importantes, pero las órdenes entregadas normalmente solo quedan en **Actividad**. Las tarjetas de grupos representan el estado que mantiene la aplicación tras una entrega Telnet, no una lectura de luminarias. El control **Reconectar consola** consulta estado/configuración mientras el cliente Telnet se reconecta automáticamente; se debe comprobar si esa interacción satisface la expectativa del operador. La inferencia sobre un tono mostró una posible alucinación; mantener desactivado el autoenvío en los ensayos iniciales.
