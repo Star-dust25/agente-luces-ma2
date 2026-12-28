@@ -1194,7 +1194,10 @@ export default function App() {
   );
 
   const ejecutarAccionCue = useCallback(
-    async (accionCue: 'siguiente' | 'anterior' | 'ir_cue' | 'detener') => {
+    async (
+      accionCue: 'siguiente' | 'anterior' | 'ir_cue' | 'detener',
+      fadeSegundos?: number
+    ) => {
       const execStr = String(executorActivo);
       const valorCue = accionCue === 'ir_cue' ? cueNumeroInput.trim() : '';
 
@@ -1204,6 +1207,7 @@ export default function App() {
         executor: execStr,
         valor: valorCue,
         tipo: 'cue',
+        ...(fadeSegundos !== undefined ? { fadeSegundos } : {}),
       };
 
       const etiquetas: Record<'siguiente' | 'anterior' | 'ir_cue' | 'detener', string> = {
@@ -1508,7 +1512,8 @@ export default function App() {
           estadoEscena={estadoEscena}
           logs={logs}
           alCambiarCueNumero={setCueNumeroInput}
-          alEjecutarAccionCue={(accion) => void ejecutarAccionCue(accion)}
+          alEjecutarAccionCue={(accion, fadeSegundos) =>
+            void ejecutarAccionCue(accion, fadeSegundos)}
           alLimpiarLogs={() => setLogs([])}
           alAbrirMenuLog={abrirMenuLog}
         />

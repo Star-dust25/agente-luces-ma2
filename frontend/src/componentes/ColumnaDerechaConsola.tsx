@@ -35,7 +35,10 @@ interface PropiedadesColumnaDerecha {
   readonly estadoEscena: EstadoEscenaCabina;
   readonly logs: readonly RegistroLogCabina[];
   readonly alCambiarCueNumero: (valor: string) => void;
-  readonly alEjecutarAccionCue: (accion: 'siguiente' | 'anterior' | 'ir_cue' | 'detener') => void;
+  readonly alEjecutarAccionCue: (
+    accion: 'siguiente' | 'anterior' | 'ir_cue' | 'detener',
+    fadeSegundos?: number
+  ) => void;
   readonly alLimpiarLogs: () => void;
   readonly alAbrirMenuLog: (evento: ReactMouseEvent<HTMLElement>, idLog: string) => void;
 }
@@ -56,62 +59,78 @@ export function ColumnaDerechaConsola({
 }: PropiedadesColumnaDerecha) {
   const [confirmandoGuardar, setConfirmandoGuardar] = useState(false);
   const [liberarTrasGuardar, setLiberarTrasGuardar] = useState(true);
+  const [fadeSegundos, setFadeSegundos] = useState('0');
   useEffect(() => {
     if (!confirmandoGuardar) return;
     const temporizador = window.setTimeout(() => setConfirmandoGuardar(false), 3500);
-    return () => window.clearTimeout(temporizador);
+    const cancelarConEscape = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') setConfirmandoGuardar(false);
+    };
+    window.addEventListener('keydown', cancelarConEscape);
+    return () => {
+      window.clearTimeout(temporizador);
+      window.removeEventListener('keydown', cancelarConEscape);
+    };
   }, [confirmandoGuardar]);
+
+  const fadeNormalizado = Number(fadeSegundos);
+  const fadeValido =
+    fadeSegundos.trim().length > 0 &&
+    Number.isFinite(fadeNormalizado) &&
+    fadeNormalizado >= 0 &&
+    fadeNormalizado <= 60 &&
+    Math.abs(fadeNormalizado * 10 - Math.round(fadeNormalizado * 10)) < 0.000001;
+
   return (
     <aside className="columna-derecha">
       {/* Módulo Superior: Escenas (Transporte Hardware Compacto) */}
       <section className="modulo-escenas" aria-label="Control de escenas y cues">
         <div className="cabecera-escenas">
-          <div className="escenas-identidad">
-            <span className="titulo-seccion" title={`Executor activo: ${executorPorDefecto}`}>
-              ESCENAS
-            </span>
-            <label className="etiqueta-executor">
-              Exec
-              <input
-                type="number"
-                min={1}
-                max={210}
-                value={executorPorDefecto}
-                onChange={(evento) => {
-                  const valor = Number(evento.target.value);
-                  if (Number.isInteger(valor) && valor >= 1 && valor <= 210) {
-                    alCambiarExecutor(valor);
-                  }
-                }}
-                aria-label="Executor activo"
-              />
-            </label>
-            <span
-              className={`estado-escena estado-escena-${estadoEscena.estado}`}
-              role="status"
-              aria-live="polite"
-              title={
-                estadoEscena.cue === null
-                  ? `Escenas ${estadoEscena.estado}`
-                  : `Escenas ${estadoEscena.estado} · Cue ${estadoEscena.cue}`
-              }
-            >
-              {estadoEscena.estado === 'inactiva'
-                ? 'Inactiva'
-                : estadoEscena.estado === 'detenida'
-                  ? 'Detenida'
-                  : `Activa${estadoEscena.cue === null ? '' : ` · Cue ${estadoEscena.cue}`}`}
-            </span>
-          </div>
+          <span className="titulo-seccion">ESCENAS</span>
+          <span
+            className={`estado-escena estado-escena-${estadoEscena.estado}`}
+            role="status"
+            aria-live="polite"
+            title={
+              estadoEscena.cue === null
+                ? `Escenas ${estadoEscena.estado}`
+                : `Escenas ${estadoEscena.estado} · Cue ${estadoEscena.cue}`
+            }
+          >
+            {estadoEscena.estado === 'inactiva'
+              ? 'Inactiva'
+              : estadoEscena.estado === 'detenida'
+                ? 'Detenida'
+                : `Activa${estadoEscena.cue === null ? '' : ` · Cue ${estadoEscena.cue}`}`}
+          </span>
+        </div>
 
-          <div className="salto-escena">
-            <label htmlFor="cue-numero" className="salto-escena-label">
-              Ir a
-            </label>
+        <div className="controles-escenas">
+          <label className="control-escena control-executor">
+            <span>Exec</span>
+            <input
+              type="number"
+              min={1}
+              max={210}
+              step={1}
+              value={executorPorDefecto}
+              onChange={(evento) => {
+                const valor = Number(evento.target.value);
+                if (Number.isInteger(valor) && valor >= 1 && valor <= 210) {
+                  alCambiarExecutor(valor);
+                }
+              }}
+              aria-label="Executor activo"
+            />
+          </label>
+
+          <div className="control-escena control-cue">
+            <label htmlFor="cue-numero">Cue</label>
             <input
               id="cue-numero"
-              type="text"
-              inputMode="decimal"
+              type="number"
+              min={1}
+              step={0.1}
               className="input-escena"
               aria-label="Número de escena"
               value={cueNumeroInput}
@@ -119,7 +138,7 @@ export function ColumnaDerechaConsola({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  alEjecutarAccionCue('ir_cue');
+                  if (fadeValido) alEjecutarAccionCue('ir_cue', fadeNormalizado > 0 ? fadeNormalizado : undefined);
                 }
               }}
               placeholder="1"
@@ -127,13 +146,39 @@ export function ColumnaDerechaConsola({
             <button
               type="button"
               className="btn-ir-escena"
-              disabled={cueNumeroInput.trim().length === 0}
-              onClick={() => alEjecutarAccionCue('ir_cue')}
+              disabled={cueNumeroInput.trim().length === 0 || !fadeValido}
+              onClick={() =>
+                alEjecutarAccionCue('ir_cue', fadeNormalizado > 0 ? fadeNormalizado : undefined)
+              }
             >
               <ArrowElbowDownLeft size={12} weight="bold" aria-hidden="true" />
               <span>Ir</span>
             </button>
           </div>
+
+          <label className="control-escena control-fade">
+            <span>Fade (s)</span>
+            <input
+              type="number"
+              min={0}
+              max={60}
+              step={0.1}
+              value={fadeSegundos}
+              onChange={(evento) => setFadeSegundos(evento.target.value)}
+              aria-invalid={!fadeValido}
+              aria-label="Fade en segundos"
+            />
+          </label>
+
+          {accesosRapidos.length > 0 && (
+            <div className="accesos-rapidos" aria-label="Accesos rápidos de cabina">
+              {accesosRapidos.slice(0, 4).map((acceso) => (
+                <button type="button" key={acceso.id} onClick={() => alEjecutarAccesoRapido(acceso)}>
+                  {acceso.nombre}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="transporte-escenas">
@@ -170,15 +215,7 @@ export function ColumnaDerechaConsola({
             <span>Detener</span>
           </button>
         </div>
-        {accesosRapidos.length > 0 && (
-          <div className="accesos-rapidos" aria-label="Accesos rápidos de cabina">
-            {accesosRapidos.slice(0, 4).map((acceso) => (
-              <button type="button" key={acceso.id} onClick={() => alEjecutarAccesoRapido(acceso)}>
-                {acceso.nombre}
-              </button>
-            ))}
-          </div>
-        )}
+
         <div className="guardar-escena">
           <label>
             <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
