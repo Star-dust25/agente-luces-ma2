@@ -145,7 +145,7 @@ Las pruebas automáticas usan archivos temporales y transcriptores simulados par
 
 [VALIDACION_HITOS_2_Y_3.md](VALIDACION_HITOS_2_Y_3.md) registra fechas, resultados y alcance de las pruebas. [GUIA_PRUEBAS_MANUALES_HITOS_2_Y_3.md](GUIA_PRUEBAS_MANUALES_HITOS_2_Y_3.md) indica cómo verificar Electron, voz española, red desconectada y grandMA2 onPC. Las suites unitarias y el servidor Telnet simulado **no sustituyen las pruebas físicas ni la aceptación del Club de Arte y Cultura**.
 
-En la verificación automatizada del bloque final, `npm test` pasó **7/7 suites y 636 aserciones**; `npm run test:latencia` midió **0,656 ms de p95 total local** en loopback. La vista web compilada registró `CLS = 0` y `0 px` de desborde en `1240×820`, `1024×720`, `992×660` y `794×528` (equivalencia CSS aproximada a 125 %), en ambos temas. Esto no sustituye la inspección presencial de Electron ni valida una respuesta física.
+En la verificación automatizada del bloque final, `npm test` pasó **7/7 suites** (470 llamadas de aserción contadas en los archivos vigentes); `npm run test:latencia` midió **2.173 ms de p95 total local** en loopback. No se afirma una verificación presencial de Electron, grandMA2 onPC ni firma del Club. CLS y desbordes visuales quedan pendientes de validación automática reproducible en los tamaños indicados.
 
 ### Empaquetado Windows RNF-08
 

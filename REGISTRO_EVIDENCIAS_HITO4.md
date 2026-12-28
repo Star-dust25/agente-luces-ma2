@@ -75,9 +75,9 @@ El encoder q8 cacheado es invalido para el ONNX Runtime instalado o esta incompl
 
 ## Verificación automatizada del pulido final — 2026-12-06
 
-`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test`, `npm.cmd run test:latencia` y `npm.cmd run dist:win` finalizaron con código 0. El conjunto ordinario pasó **7/7 suites y 636 aserciones**; el p95 total local de loopback fue **0.656 ms**. Es una medición local simulada, no latencia real hacia onPC o luminarias.
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test`, `npm.cmd run test:latencia` y `npm.cmd run dist:win` finalizaron con código 0. El conjunto ordinario pasó **7/7 suites** (470 llamadas de aserción contadas en los archivos vigentes); el p95 total local de loopback fue **2.173 ms**. Es una medición local simulada, no latencia real hacia onPC o luminarias.
 
-La vista web compilada tuvo `CLS = 0` y `0 px` de desborde horizontal/vertical en Modo Cabina y Día a `1240×820`, `1024×720`, `992×660` y `794×528` (equivalencia CSS aproximada a 125 %). No es una prueba presencial de Electron. Se comprobaron cero usos de `any` y cero clases CSS huérfanas. La generación final no mostró advertencia de `author`; `app.asar.unpacked` contiene únicamente los binarios nativos `win32/x64`.
+No se cuenta con una corrida automática reproducible y adjunta de CLS/desbordes en esta sesión; esas comprobaciones visuales permanecen pendientes para Modo Cabina y Día en los tamaños indicados. Se comprobaron cero usos de `any` mediante búsqueda. La generación final no mostró advertencia de `author`; `app.asar.unpacked` contiene únicamente los binarios nativos `win32/x64`.
 
 | Artefacto final | Resultado |
 | --- | --- |

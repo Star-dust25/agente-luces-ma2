@@ -70,9 +70,9 @@ También quedaron registrados, en esa fecha, el descarte de órdenes pendientes 
 
 ## Verificación automática del bloque final — 06-12-2026
 
-`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites y 636 aserciones**. El benchmark secuencial de Telnet simulado sobre loopback midió **0,656 ms de p95 total local** (objetivo local `<100 ms`); no incluye Electron, grandMA2 real ni luminarias.
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites** (470 llamadas de aserción contadas en los archivos vigentes). El benchmark secuencial de Telnet simulado sobre loopback midió **2.173 ms de p95 total local** (objetivo local `<100 ms`); no incluye Electron, grandMA2 real ni luminarias.
 
-La vista web compilada se comprobó en ambos temas a `1240×820`, `1024×720`, `992×660` y `794×528` (viewport CSS equivalente aproximado a 125 %): en cada caso `CLS = 0` y el documento tuvo `0 px` de desborde horizontal y vertical. Esta es una comprobación de navegador/viewport, no una prueba presencial de Electron ni de operación física. Se verificaron además cero usos de `any` en `src/` y `frontend/src/` y cero selectores de clase huérfanos en `frontend/src/styles.css`.
+La comprobación visual automática reproducible de CLS/desbordes en ambos temas a los tamaños indicados no fue ejecutada/adjuntada en esta sesión y queda pendiente. Se verificaron cero usos de `any` mediante búsqueda en `src/` y `frontend/src/`; la auditoría completa de selectores CSS huérfanos requiere una comprobación reproducible adicional.
 
 ## Riesgos y cierre
 

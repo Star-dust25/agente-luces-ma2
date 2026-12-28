@@ -1,6 +1,6 @@
 # Guía de pruebas manuales: Hitos 2 y 3
 
-**Actualizada:** 6 de diciembre de 2026 para documentar presets Pool 4, confirmación de Liberar y estado visual de Escenas. La verificación automatizada del bloque final pasó **7 suites y 636 aserciones**; el p95 local de loopback fue **0,656 ms**. Estos resultados no sustituyen la prueba manual. **Ningún paso nuevo de esta guía está marcado como ejecutado.** Registra cada caso como APROBADO, FALLIDO, PENDIENTE MANUAL o NO EVALUADO en la matriz de `VALIDACION_HITOS_2_Y_3.md`, con fecha, versión, equipo y evidencia.
+**Actualizada:** 27 de diciembre de 2026 para documentar presets Pool 4, confirmación de Liberar y estado visual de Escenas. La verificación automatizada del bloque final pasó **7 suites** (470 llamadas de aserción contadas en los archivos vigentes); el p95 local de loopback fue **2.173 ms**. Estos resultados no sustituyen la prueba manual. **Ningún paso nuevo de esta guía está marcado como ejecutado.** Registra cada caso como APROBADO, FALLIDO, PENDIENTE MANUAL o NO EVALUADO en la matriz de `VALIDACION_HITOS_2_Y_3.md`, con fecha, versión, equipo y evidencia.
 
 ## Preparación común en Windows
 
