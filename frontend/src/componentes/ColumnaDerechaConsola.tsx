@@ -167,33 +167,44 @@ export function ColumnaDerechaConsola({
         </div>
 
         <div className="fila-cue-guardar">
-          <div className="stepper stepper-cue">
-            <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">-</button>
-            <input
-              id="cue-numero"
-              inputMode="decimal"
-              aria-label="Número de escena"
-              value={cueNumeroInput}
-              onChange={(evento) => alCambiarCueNumero(evento.target.value)}
-              onKeyDown={(evento) => {
-                if (evento.key === 'Enter') {
-                  evento.preventDefault();
-                  alEjecutarAccionCue('ir_cue');
-                }
-              }}
-            />
-            <button type="button" onClick={() => ajustarCue(1)} aria-label="Aumentar cue">+</button>
+          <div className="fila-cue-principal">
+            <div className="stepper stepper-cue">
+              <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">-</button>
+              <input
+                id="cue-numero"
+                inputMode="decimal"
+                aria-label="Número de escena"
+                value={cueNumeroInput}
+                onChange={(evento) => alCambiarCueNumero(evento.target.value)}
+                onKeyDown={(evento) => {
+                  if (evento.key === 'Enter') {
+                    evento.preventDefault();
+                    alEjecutarAccionCue('ir_cue');
+                  }
+                }}
+              />
+              <button type="button" onClick={() => ajustarCue(1)} aria-label="Aumentar cue">+</button>
+            </div>
+            <button type="button" className="btn-ir-escena accion-cue" onClick={() => alEjecutarAccionCue('ir_cue')} title="Ir a cue">↵ Ir</button>
           </div>
-          <button type="button" className="btn-ir-escena" onClick={() => alEjecutarAccionCue('ir_cue')} title="Ir a cue">↵ Ir</button>
-          <button type="button" onClick={() => alGuardarEscena(true)}>✓ Liberar</button>
-          <button type="button" onClick={() => setConfirmandoGuardar(true)}>{confirmandoGuardar ? 'Confirmar' : 'Guardar'}</button>
-          {confirmandoGuardar && (
-            <button type="button" onClick={() => { alGuardarEscena(liberarTrasGuardar); setConfirmandoGuardar(false); ajustarCue(1); }}>Confirmar Guardar</button>
-          )}
-          <label className="liberar-guardar">
-            <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
-            Liberar al guardar
-          </label>
+          <div className="fila-guardar-acciones">
+            <button type="button" className="accion-cue" onClick={() => alGuardarEscena(true)}>✓ Liberar</button>
+            {confirmandoGuardar ? (
+              <button
+                type="button"
+                className="accion-cue accion-confirmar"
+                onClick={() => { alGuardarEscena(liberarTrasGuardar); setConfirmandoGuardar(false); ajustarCue(1); }}
+              >
+                Confirmar Guardar
+              </button>
+            ) : (
+              <button type="button" className="accion-cue" onClick={() => setConfirmandoGuardar(true)}>Guardar</button>
+            )}
+            <label className="liberar-guardar">
+              <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
+              <span>Liberar al guardar</span>
+            </label>
+          </div>
         </div>
 
         {accesosRapidos.length > 0 && (

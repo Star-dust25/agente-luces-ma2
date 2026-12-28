@@ -1741,14 +1741,6 @@ input:focus-visible {
   box-sizing: border-box;
 }
 
-.controles-escenas {
-  display: block;
-  gap: 8px;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-}
-
 .estado-escena {
   width: auto;
   min-width: 72px;
@@ -1783,8 +1775,9 @@ input:focus-visible {
   opacity: 0.74;
 }
 
-.fila-executor { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
-.chips-executor { display: flex; gap: 3px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.fila-executor { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; width: 100%; box-sizing: border-box; }
+.chips-executor { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; flex: 1 1 150px; }
+.stepper-executor { flex: 0 0 auto; }
 .chips-executor button { height: 26px; min-width: 36px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--borde-estructura); background: var(--superficie-control); color: var(--texto-secundario); font-size: 0.66rem; }
 .chips-executor button.activo { border-color: var(--acento); color: var(--acento); background: rgba(245, 158, 11, 0.12); }
 .stepper { display: grid; grid-template-columns: 26px minmax(32px, 44px) 26px; height: 28px; align-items: stretch; }
@@ -1795,8 +1788,13 @@ input:focus-visible {
 .stepper input { width: 44px; border-radius: 0; outline: none; }
 .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .stepper-cue { grid-template-columns: 26px 44px 26px; flex: 0 0 auto; }
-.fila-cue-guardar { display: flex; align-items: center; gap: 5px; width: 100%; margin-top: 6px; min-width: 0; }
-.fila-cue-guardar > button { height: 28px; min-width: 0; }
+.fila-cue-guardar { display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: 100%; margin-top: 6px; min-width: 0; box-sizing: border-box; }
+.fila-cue-principal, .fila-guardar-acciones { display: flex; align-items: center; flex-wrap: nowrap; gap: 5px; min-width: 0; width: 100%; box-sizing: border-box; }
+.fila-guardar-acciones { flex-wrap: wrap; }
+.fila-cue-guardar .accion-cue { height: 28px; padding: 0 8px; flex: 0 0 auto; white-space: nowrap; box-sizing: border-box; }
+.fila-cue-guardar .accion-confirmar { max-width: 100%; }
+.liberar-guardar { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; min-width: 0; white-space: nowrap; font-size: 0.68rem; }
+.liberar-guardar span { white-space: nowrap; }
 
 .btn-ir-escena {
   display: inline-flex;

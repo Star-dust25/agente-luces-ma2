@@ -82,8 +82,8 @@ Se comprobaron **0 usos de `any`** en `src/` y `frontend/src/` y **0 clases CSS 
 | Artefacto final | Resultado |
 | --- | --- |
 | Ruta | `release/ClauCode-Lights-1.0.0-x64.exe` |
-| Tamaño | **173840911 bytes (165.79 MiB)** |
-| SHA-256 | `45C7FBB4CF44F962ED31DFF478F00566709F4F7E971A628BEDA77024A854E1D2` |
+| Tamaño | **173840875 bytes (165.79 MiB)** |
+| SHA-256 | `005B82B786D61962E681108DDDAC07E7D8FF4E02307BF06F61A2D4D37A775FE6` |
 
 H4-10 permanece **NO APLICA / RETIRADO POR SIMPLIFICACIÓN**; RF-05 sigue cubierto por los nueve presets Pool 4. H4-08, H4-09, H4-11, H4-13–H4-15, Anexo C y aceptación del Club no se declaran realizados y continúan pendientes de evidencia manual.
 
@@ -112,6 +112,7 @@ El usuario autorizo el 2026-11-22 retirar solo el encoder y conservarlo como res
 ## Actualización de controles — 28-12-2026
 
 Se retiró el control visual Fade (s) de ESCENAS. Los comandos de transporte no sobrescriben el Fade nativo de los cues. Los steppers reemplazan entradas planas de Executor/Cue y los Accesos Rápidos se separan bajo el bloque de reproducción. Para Executors 1-90, on/off de Accesos se traduce a `Executor N At 100/0`; los Executors 91-210 conservan Toggle/On/Off/Go.
+La fila Cue/Guardar se dividió en filas independientes; las acciones no se superponen ni se recortan y el checkbox permanece compacto. La fila Executor permite ajuste flexible y wrap en anchos estrechos.
 - Resultado de la descarga nueva: PENDIENTE hasta que el usuario vuelva a abrir Electron con internet y ejecute una transcripcion inocua.
 
 ## Diagnostico no destructivo de H4-03b
