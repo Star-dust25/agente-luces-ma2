@@ -138,6 +138,7 @@ export interface ApiPuenteMA2 {
     muestrasPCM16k: Float32Array
   ) => Promise<ResultadoTranscripcionVoz>;
   readonly reconectarConsola: () => Promise<EstadoConexionMA2>;
+  readonly exportarManualPdf: (html: string) => Promise<{ exito: boolean; ruta: string | null; mensaje: string }>;
 }
 
 declare global {

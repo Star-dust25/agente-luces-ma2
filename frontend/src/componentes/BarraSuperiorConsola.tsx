@@ -17,6 +17,7 @@ interface PropiedadesBarraSuperior {
   readonly alReconectar: () => void;
   readonly alAbrirAjustes: () => void;
   readonly alAccionarBlackout: () => void;
+  readonly alAbrirManual: () => void;
 }
 
 export function BarraSuperiorConsola({
@@ -29,6 +30,7 @@ export function BarraSuperiorConsola({
   alReconectar,
   alAbrirAjustes,
   alAccionarBlackout,
+  alAbrirManual,
 }: PropiedadesBarraSuperior) {
   return (
     <header className="barra-superior">
@@ -109,6 +111,16 @@ export function BarraSuperiorConsola({
                 <span>Historial de órdenes</span>
                 <kbd>↑ / ↓</kbd>
               </div>
+              <button
+                type="button"
+                className="btn-abrir-manual"
+                onClick={() => {
+                  alAlternarAtajos(false);
+                  alAbrirManual();
+                }}
+              >
+                Abrir Manual completo
+              </button>
             </div>
           )}
         </div>

@@ -1,10 +1,12 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   IpcMainEvent,
   IpcMainInvokeEvent,
 } from 'electron';
+import * as fs from 'fs';
 import * as path from 'path';
 import {
   ConfiguracionSistemaMA2,
@@ -42,6 +44,7 @@ export const CANALES_IPC = {
   TRANSCRIBIR_AUDIO: 'ma2:transcribir-audio',
   PROGRESO_VOZ: 'ma2:progreso-voz',
   RECONECTAR: 'ma2:reconectar',
+  EXPORTAR_MANUAL_PDF: 'ma2:exportar-manual-pdf',
 } as const;
 
 /**
@@ -192,6 +195,42 @@ class ControladorPrincipalMA2 {
         return this.servicioVoz.transcribirAudioPCM(datosAudio);
       }
     );
+
+    ipcMain.handle(
+      CANALES_IPC.EXPORTAR_MANUAL_PDF,
+      async (
+        evento: IpcMainInvokeEvent,
+        html: unknown
+      ): Promise<{ exito: boolean; ruta: string | null; mensaje: string }> => {
+        if (typeof html !== 'string' || html.trim().length === 0) {
+          return { exito: false, ruta: null, mensaje: 'No se pudo generar el contenido del manual.' };
+        }
+        const seleccion = await dialog.showSaveDialog({
+          title: 'Guardar Manual de Comandos',
+          defaultPath: 'Manual-Comandos-ClauCode-Lights.pdf',
+          filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        });
+        if (seleccion.canceled || seleccion.filePath === undefined) {
+          return { exito: false, ruta: null, mensaje: 'Exportación cancelada.' };
+        }
+        const ventanaPdf = new BrowserWindow({ show: false });
+        try {
+          await ventanaPdf.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+          const pdf = await ventanaPdf.webContents.printToPDF({
+            printBackground: true,
+            pageSize: 'A4',
+          });
+          await fs.promises.writeFile(seleccion.filePath, pdf);
+          void evento;
+          return { exito: true, ruta: seleccion.filePath, mensaje: `Manual guardado en ${seleccion.filePath}` };
+        } catch (error: unknown) {
+          const detalle = error instanceof Error ? error.message : String(error);
+          return { exito: false, ruta: null, mensaje: `No se pudo exportar el PDF: ${detalle}` };
+        } finally {
+          if (!ventanaPdf.isDestroyed()) ventanaPdf.destroy();
+        }
+      }
+    );
   }
 
   private eliminarListenersIPC(): void {
@@ -201,6 +240,7 @@ class ControladorPrincipalMA2 {
     ipcMain.removeHandler(CANALES_IPC.OBTENER_CONFIG);
     ipcMain.removeHandler(CANALES_IPC.GUARDAR_CONFIG);
     ipcMain.removeHandler(CANALES_IPC.TRANSCRIBIR_AUDIO);
+    ipcMain.removeHandler(CANALES_IPC.EXPORTAR_MANUAL_PDF);
     ipcMain.removeAllListeners(CANALES_IPC.EVENTO_COMANDO_LUCES);
   }
 

@@ -9,6 +9,7 @@ import {
 } from './componentes/ColumnaDerechaConsola';
 import { GrillaCanalesGrupo } from './componentes/GrillaCanalesGrupo';
 import { ModalAjustes } from './componentes/ModalAjustes';
+import { ManualCabina } from './componentes/ManualCabina';
 import { PanelControlSeleccion } from './componentes/PanelControlSeleccion';
 import {
   CATALOGO_COLORES,
@@ -291,6 +292,7 @@ export default function App() {
   const [progresoVoz, setProgresoVoz] = useState<string | null>(null);
   const [errorVozReciente, setErrorVozReciente] = useState<string | null>(null);
   const [atajosAbiertos, setAtajosAbiertos] = useState<boolean>(false);
+  const [manualAbierto, setManualAbierto] = useState<boolean>(false);
 
   const gruposRef = useRef<Record<string, InstantaneaGrupo>>(grupos);
   gruposRef.current = grupos;
@@ -1550,7 +1552,19 @@ export default function App() {
           })();
         }}
         alAbrirAjustes={() => setModalAjustesAbierto(true)}
+        alAbrirManual={() => setManualAbierto(true)}
         alAccionarBlackout={manejarBlackout}
+      />
+
+      <ManualCabina
+        abierto={manualAbierto}
+        configuracion={configuracion}
+        alCerrar={() => setManualAbierto(false)}
+        alProbar={(frase) => {
+          setOrden(frase);
+          setSugerenciasOcultas(false);
+          inputRef.current?.focus();
+        }}
       />
 
       <div className="mesa-trabajo">
