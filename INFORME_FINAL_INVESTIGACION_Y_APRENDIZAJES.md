@@ -8,10 +8,10 @@ Proyecto: ClauCode Lights 1.0.0
 |---|---|
 | Builds | Backend y frontend completados |
 | Pruebas npm test | 7/7 suites verdes (570 aserciones estáticas / 819 dinámicas) |
-| Latencia local p95 total | 0.388 ms (< 100 ms), loopback habilitado |
+| Latencia local p95 total | 0.293 ms (< 100 ms), loopback habilitado |
 | Instalador | `release/ClauCode-Lights-1.0.0-x64.exe` |
-| Tamaño | 173841227 bytes (165.79 MiB) |
-| SHA-256 | `DA08934C7011443719227E1DE18BF82E708F8BDA1A95809E61977D76B60CCCE9` |
+| Tamaño | 173841947 bytes (165.79 MiB) |
+| SHA-256 | `47D5347316FA562AEB20DCC23010B353FF4EC6A645D337C6B73E616CAFC9429F` |
 
 ## Cambios de producto
 

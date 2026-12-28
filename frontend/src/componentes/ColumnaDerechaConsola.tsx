@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   Broom,
   DotsThreeVertical,
+  FloppyDisk,
   Play,
   Pulse,
   SkipBack,
@@ -106,12 +107,13 @@ export function ColumnaDerechaConsola({
         </div>
 
         <div className="fila-executor">
-          <div className="chips-executor" aria-label="Executores frecuentes">
+          <div className="segmentado-executor" role="group" aria-label="Executores frecuentes">
             {chipsExecutor.map((executor) => (
               <button
                 type="button"
                 key={executor}
-                className={executor === executorPorDefecto ? 'activo' : ''}
+                className={`segmento-exec${executor === executorPorDefecto ? ' activo' : ''}`}
+                aria-pressed={executor === executorPorDefecto}
                 onClick={() => alCambiarExecutor(executor)}
               >
                 E{executor}
@@ -119,7 +121,7 @@ export function ColumnaDerechaConsola({
             ))}
           </div>
           <div className="stepper-grupo">
-            <span className="stepper-etiqueta">Exec</span>
+            <span className="stepper-etiqueta">EXEC</span>
             <div
               className="stepper stepper-executor"
               onWheel={(evento) => {
@@ -127,7 +129,7 @@ export function ColumnaDerechaConsola({
                 ajustarExecutor(evento.deltaY < 0 ? 1 : -1);
               }}
             >
-              <button type="button" onClick={() => ajustarExecutor(-1)} aria-label="Disminuir executor">-</button>
+              <button type="button" onClick={() => ajustarExecutor(-1)} aria-label="Disminuir executor">−</button>
               <span className="stepper-valor" aria-label={`Executor activo ${executorPorDefecto}`}>{executorPorDefecto}</span>
               <button type="button" onClick={() => ajustarExecutor(1)} aria-label="Aumentar executor">+</button>
             </div>
@@ -142,7 +144,7 @@ export function ColumnaDerechaConsola({
             onClick={() => { alEjecutarAccionCue('anterior'); ajustarCue(-1); }}
             title={`Retroceder escena (Executor ${executorPorDefecto})`}
           >
-            <SkipBack size={13} weight="duotone" aria-hidden="true" />
+            <SkipBack size={14} weight="duotone" aria-hidden="true" />
             <span>Anterior</span>
           </button>
 
@@ -153,7 +155,7 @@ export function ColumnaDerechaConsola({
             onClick={() => { alEjecutarAccionCue('siguiente'); ajustarCue(1); }}
             title={`${estadoEscena.estado === 'detenida' ? 'Iniciar' : 'Siguiente'} escena (Executor ${executorPorDefecto})`}
           >
-            <Play size={13} weight="fill" aria-hidden="true" />
+            <Play size={14} weight="fill" aria-hidden="true" />
             <span>{estadoEscena.estado === 'detenida' ? 'Iniciar' : 'Siguiente'}</span>
           </button>
 
@@ -164,17 +166,17 @@ export function ColumnaDerechaConsola({
             onClick={() => alEjecutarAccionCue('detener')}
             title={`Detener secuencia (Executor ${executorPorDefecto})`}
           >
-            <Stop size={13} weight="duotone" aria-hidden="true" />
+            <Stop size={14} weight="duotone" aria-hidden="true" />
             <span>Detener</span>
           </button>
         </div>
 
-        <div className="fila-cue-guardar">
-          <div className="fila-cue-principal">
+        <div className="subtarjeta-cue">
+          <div className="fila-cue-acciones">
             <div className="stepper-grupo">
-              <label htmlFor="cue-numero" className="stepper-etiqueta">Cue</label>
+              <label htmlFor="cue-numero" className="stepper-etiqueta">CUE</label>
               <div className="stepper stepper-cue">
-                <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">-</button>
+                <button type="button" onClick={() => ajustarCue(-1)} aria-label="Disminuir cue">−</button>
                 <input
                   id="cue-numero"
                   inputMode="decimal"
@@ -190,47 +192,77 @@ export function ColumnaDerechaConsola({
                 />
                 <button type="button" onClick={() => ajustarCue(1)} aria-label="Aumentar cue">+</button>
               </div>
+              <button
+                type="button"
+                className="btn-ir-escena"
+                onClick={() => alEjecutarAccionCue('ir_cue')}
+                title="Ir a cue"
+              >
+                ↵ Ir
+              </button>
             </div>
-            <button type="button" className="btn-ir-escena accion-cue" onClick={() => alEjecutarAccionCue('ir_cue')} title="Ir a cue">↵ Ir</button>
-          </div>
-          <div className="fila-guardar-acciones">
+
             {confirmandoGuardar ? (
               <button
                 type="button"
-                className="accion-cue accion-confirmar"
+                className="btn-guardar-cue confirmando"
                 onClick={() => { alGuardarEscena(liberarTrasGuardar); setConfirmandoGuardar(false); ajustarCue(1); }}
+                title="Pulsa otra vez dentro de 3,5 s para confirmar Store; Escape cancela"
               >
-                Confirmar Guardar
+                <FloppyDisk size={14} weight="duotone" aria-hidden="true" />
+                <span>Confirmar</span>
               </button>
             ) : (
-              <button type="button" className="accion-cue" onClick={() => setConfirmandoGuardar(true)}>Guardar</button>
+              <button
+                type="button"
+                className="btn-guardar-cue"
+                onClick={() => setConfirmandoGuardar(true)}
+                title="Guardar escena actual (doble confirmación)"
+              >
+                <FloppyDisk size={14} weight="duotone" aria-hidden="true" />
+                <span>Guardar</span>
+              </button>
             )}
-            <label className="liberar-guardar">
-              <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
-              <span>Liberar al guardar</span>
-            </label>
           </div>
+
+          <label className="fila-cue-opcion">
+            <span className="switch-cabina">
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch-input-oculto"
+                checked={liberarTrasGuardar}
+                onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)}
+              />
+              <span className="switch-pista" aria-hidden="true">
+                <span className="switch-pulgar" />
+              </span>
+            </span>
+            <span className="switch-etiqueta">Liberar programador al guardar</span>
+          </label>
         </div>
 
         {accesosRapidos.length > 0 && (
-          <div className="accesos-rapidos" aria-label="Accesos rápidos de cabina">
-            <div className="titulo-accesos"><span>ACCESOS RÁPIDOS</span></div>
-            {accesosRapidos.slice(0, 4).map((acceso) => {
-              const activo = accesosRapidosActivos[acceso.id] === true;
-              return (
-                <button
-                  type="button"
-                  key={acceso.id}
-                  className={activo ? 'activo' : ''}
-                  aria-pressed={activo}
-                  title={`E${acceso.executor} · ${activo ? 'Encendido' : 'Apagado'}`}
-                  onClick={() => alEjecutarAccesoRapido(acceso)}
-                >
-                  <span>{acceso.nombre}</span>
-                  <small>E{acceso.executor}</small>
-                </button>
-              );
-            })}
+          <div className="bloque-accesos-rapidos" aria-label="Accesos rápidos de cabina">
+            <span className="titulo-accesos">ACCESOS RÁPIDOS</span>
+            <div className="rejilla-accesos">
+              {accesosRapidos.slice(0, 4).map((acceso) => {
+                const activo = accesosRapidosActivos[acceso.id] === true;
+                return (
+                  <button
+                    type="button"
+                    key={acceso.id}
+                    className={`btn-acceso-rapido${activo ? ' activo' : ''}`}
+                    aria-pressed={activo}
+                    title={`E${acceso.executor} · ${activo ? 'Encendido' : 'Apagado'}`}
+                    onClick={() => alEjecutarAccesoRapido(acceso)}
+                  >
+                    <span className="acceso-nombre">{acceso.nombre}</span>
+                    <span className="acceso-exec">E{acceso.executor}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </section>
