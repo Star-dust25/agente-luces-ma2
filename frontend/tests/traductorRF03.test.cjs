@@ -527,4 +527,100 @@ console.log('Iniciando batería de pruebas automatizadas RF-03:');
   console.log('  ✓ 10. Normalización, errores fonéticos y rechazo de ambigüedad: correcto');
 }
 
+// =========================================================================
+// 11. Mejoras de cabina: Fade, cambio de Executor, Accesos Rápidos y Guardar
+// =========================================================================
+{
+  TraductorLuces.restablecerCatalogoPorDefecto();
+
+  // Fade en intensidad y en Ir a escena
+  const fadeInt = TraductorLuces.interpretarOrden('frontales al 50% en 3 segundos');
+  assert.equal(fadeInt.exito, true);
+  assert.equal(fadeInt.sintaxisMA2, 'Group 1 At 50 Fade 3');
+  assert.equal(fadeInt.comandoPayload.fadeSegundos, 3);
+
+  const fadeApagar = TraductorLuces.interpretarOrden('apagar contraluz en 5 s');
+  assert.equal(fadeApagar.exito, true);
+  assert.equal(fadeApagar.sintaxisMA2, 'Group 2 At 0 Fade 5');
+  assert.equal(fadeApagar.comandoPayload.fadeSegundos, 5);
+
+  const fadeDecimal = TraductorLuces.interpretarOrden('encender laterales en 2.5 seg');
+  assert.equal(fadeDecimal.exito, true);
+  assert.equal(fadeDecimal.sintaxisMA2, 'Group 3 At 100 Fade 2.5');
+  assert.equal(fadeDecimal.comandoPayload.fadeSegundos, 2.5);
+
+  const fadeTodos = TraductorLuces.interpretarOrden('todos al 0% en 4 segundos');
+  assert.equal(fadeTodos.exito, true);
+  assert.equal(fadeTodos.sintaxisMA2, 'Group 1 thru 6 At 0 Fade 4');
+
+  const fadeCue = TraductorLuces.interpretarOrden('ir a escena 2 en 3 segundos');
+  assert.equal(fadeCue.exito, true);
+  assert.equal(fadeCue.sintaxisMA2, 'Goto Cue 2 Executor 1 Fade 3');
+  assert.equal(fadeCue.comandoPayload.fadeSegundos, 3);
+
+  // Rechazo de Fade inválido (> 60 o negativo o > 1 decimal)
+  const fadeExcedido = TraductorLuces.interpretarOrden('frontales al 50% en 65 segundos');
+  assert.equal(fadeExcedido.exito, false);
+  assert.match(fadeExcedido.mensajeError, /0 y 60/i);
+
+  const fadeNegativo = TraductorLuces.interpretarOrden('frontales al 50% en -2 segundos');
+  assert.equal(fadeNegativo.exito, false);
+
+  // Cambio de Executor activo (1–210)
+  const cambiarExec = TraductorLuces.interpretarOrden('cambiar a executor 11');
+  assert.equal(cambiarExec.exito, true);
+  assert.equal(cambiarExec.nuevoExecutorActivo, 11);
+  assert.equal(cambiarExec.comandosPayload.length, 0);
+
+  const execInvalido = TraductorLuces.interpretarOrden('cambiar a executor 211');
+  assert.equal(execInvalido.exito, false);
+  assert.match(execInvalido.mensajeError, /1 y 210/i);
+
+  const cueExecInvalido = TraductorLuces.interpretarOrden('siguiente en executor 250');
+  assert.equal(cueExecInvalido.exito, false);
+  assert.match(cueExecInvalido.mensajeError, /1 y 210/i);
+
+  // Accesos Rápidos por nombre o alias (activar -> on, apagar -> off, default -> accion configurada)
+  const accesoDefault = TraductorLuces.interpretarOrden('luz de sala');
+  assert.equal(accesoDefault.exito, true);
+  assert.equal(accesoDefault.sintaxisMA2, 'Toggle Executor 15');
+  assert.equal(accesoDefault.comandoPayload.tipo, 'executor');
+  assert.equal(accesoDefault.comandoPayload.accion, 'toggle');
+
+  const accesoOn = TraductorLuces.interpretarOrden('activar luz de sala');
+  assert.equal(accesoOn.exito, true);
+  assert.equal(accesoOn.sintaxisMA2, 'On Executor 15');
+  assert.equal(accesoOn.comandoPayload.accion, 'on');
+
+  const accesoOff = TraductorLuces.interpretarOrden('apagar luz de sala');
+  assert.equal(accesoOff.exito, true);
+  assert.equal(accesoOff.sintaxisMA2, 'Off Executor 15');
+  assert.equal(accesoOff.comandoPayload.accion, 'off');
+
+  const accesoAlias = TraductorLuces.interpretarOrden('lanzar aplausos');
+  assert.equal(accesoAlias.exito, true);
+  assert.equal(accesoAlias.sintaxisMA2, 'Toggle Executor 101');
+
+  // Guardar escena (Store + ClearAll)
+  const guardarConCue = TraductorLuces.interpretarOrden('guardar escena 3 en executor 11');
+  assert.equal(guardarConCue.exito, true);
+  assert.equal(guardarConCue.sintaxisMA2, 'Store Cue 3 Executor 11 /merge /noconfirm · ClearAll');
+  assert.deepEqual(guardarConCue.comandoPayload, {
+    accion: 'guardar',
+    grupo: '11',
+    executor: '11',
+    valor: '',
+    tipo: 'cue',
+    cue: '3',
+    liberarTrasGuardar: true,
+  });
+
+  const guardarSinCue = TraductorLuces.interpretarOrden('guardar escena');
+  assert.equal(guardarSinCue.exito, true);
+  assert.equal(guardarSinCue.sintaxisMA2, 'Store Executor 1 /noconfirm · ClearAll');
+  assert.equal(guardarSinCue.comandoPayload.cue, undefined);
+
+  console.log('  ✓ 11. Mejoras de cabina (Fade, Executor 1–210, Accesos Rápidos y Guardar): correcto');
+}
+
 console.log('\nTodos los casos de prueba de RF-03, RF-07 y catálogo dinámico pasaron exitosamente.');

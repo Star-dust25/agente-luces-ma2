@@ -1,4 +1,5 @@
 import type {
+  AccesoRapidoMA2,
   ComandoLuces,
   ConfiguracionColorMA2,
   ConfiguracionGrupoMA2,
@@ -37,6 +38,7 @@ export interface ResultadoInterpretacion {
   readonly etiquetaValor: string;
   readonly colorHex?: string;
   readonly mensajeError?: string;
+  readonly nuevoExecutorActivo?: number;
 }
 
 export const CATALOGO_GRUPOS: readonly DefinicionGrupoMA2[] = [
@@ -144,6 +146,13 @@ export const CATALOGO_COLORES: readonly DefinicionColorMA2[] = [
   },
 ] as const;
 
+export const CATALOGO_ACCESOS_RAPIDOS: readonly AccesoRapidoMA2[] = [
+  { id: 'luz-sala', nombre: 'Luz de sala', alias: ['luz de sala', 'salon'], executor: 15, accion: 'toggle' },
+  { id: 'trabajo', nombre: 'Trabajo', alias: ['trabajo', 'luces de trabajo'], executor: 14, accion: 'toggle' },
+  { id: 'aplausos', nombre: 'Aplausos', alias: ['aplausos', 'lanzar aplausos'], executor: 101, accion: 'toggle' },
+  { id: 'oscuro', nombre: 'Oscuro', alias: ['oscuro', 'poner oscuro'], executor: 102, accion: 'go' },
+] as const;
+
 const PALABRAS_GENERAL = ['todos', 'todas', 'todo', 'general', 'escenario', 'master'] as const;
 const PALABRAS_APAGAR = [
   'apagar',
@@ -226,6 +235,9 @@ const PALABRAS_CUE_DETENER = [
   'detener', 'deten', 'parar', 'para', 'pausar', 'pausa', 'terminar', 'termina', 'finalizar',
   'finaliza', 'cancelar', 'cancela', 'cortar', 'corta', 'apagar', 'apaga', 'off', 'stop',
 ] as const;
+const PALABRAS_CUE_GUARDAR = ['guardar', 'guarda', 'grabar', 'graba', 'store'] as const;
+const PALABRAS_ACCESO_ACTIVAR = ['activar', 'activa', 'encender', 'enciende', 'prender', 'prende', 'on'] as const;
+const PALABRAS_ACCESO_APAGAR = ['apagar', 'apaga', 'detener', 'deten', 'desactivar', 'desactiva', 'cortar', 'corta', 'off'] as const;
 const PALABRAS_INTENSIDAD_CINCUENTA = ['mitad', 'medio', 'media', 'cincuenta'] as const;
 const PALABRAS_INTENSIDAD_CERO = ['minimo', 'minima', 'cero'] as const;
 const VALORES_INTENSIDAD_ESCRITOS = [
@@ -295,20 +307,29 @@ interface CorreccionDiccionario {
   readonly longitudTotal: number;
 }
 
+interface ResolucionFadeInterna {
+  readonly encontrado: boolean;
+  readonly valor?: number;
+  readonly textoSinFade: string;
+  readonly error?: string;
+}
+
 /**
  * Traductor de lenguaje natural en español a payloads tipados para GrandMA2 (RF-03, RF-04, RF-05 y RF-07).
  */
 export class TraductorLuces {
   private static gruposActivos: readonly DefinicionGrupoMA2[] = CATALOGO_GRUPOS;
   private static coloresActivos: readonly DefinicionColorMA2[] = CATALOGO_COLORES;
+  private static accesosRapidosActivos: readonly AccesoRapidoMA2[] = CATALOGO_ACCESOS_RAPIDOS;
   private static executorPorDefectoActivo = 1;
 
   /**
-   * Actualiza en tiempo real el catálogo de grupos, colores y executor por defecto desde config.json.
+   * Actualiza en tiempo real el catálogo de grupos, colores, accesos rápidos y executor por defecto desde config.json.
    */
   public static configurarCatalogoDinamico(configuracion: {
     readonly grupos?: readonly DefinicionGrupoMA2[];
     readonly colores?: readonly DefinicionColorMA2[];
+    readonly accesosRapidos?: readonly AccesoRapidoMA2[];
     readonly executorPorDefecto?: number;
   }): void {
     if (configuracion.grupos !== undefined && configuracion.grupos.length > 0) {
@@ -317,10 +338,14 @@ export class TraductorLuces {
     if (configuracion.colores !== undefined) {
       TraductorLuces.coloresActivos = configuracion.colores;
     }
+    if (configuracion.accesosRapidos !== undefined) {
+      TraductorLuces.accesosRapidosActivos = configuracion.accesosRapidos;
+    }
     if (
       configuracion.executorPorDefecto !== undefined &&
       Number.isInteger(configuracion.executorPorDefecto) &&
-      configuracion.executorPorDefecto >= 1
+      configuracion.executorPorDefecto >= 1 &&
+      configuracion.executorPorDefecto <= 210
     ) {
       TraductorLuces.executorPorDefectoActivo = configuracion.executorPorDefecto;
     }
@@ -329,6 +354,7 @@ export class TraductorLuces {
   public static restablecerCatalogoPorDefecto(): void {
     TraductorLuces.gruposActivos = CATALOGO_GRUPOS;
     TraductorLuces.coloresActivos = CATALOGO_COLORES;
+    TraductorLuces.accesosRapidosActivos = CATALOGO_ACCESOS_RAPIDOS;
     TraductorLuces.executorPorDefectoActivo = 1;
   }
 
@@ -338,6 +364,10 @@ export class TraductorLuces {
 
   public static obtenerColoresActivos(): readonly DefinicionColorMA2[] {
     return TraductorLuces.coloresActivos;
+  }
+
+  public static obtenerAccesosRapidosActivos(): readonly AccesoRapidoMA2[] {
+    return TraductorLuces.accesosRapidosActivos;
   }
 
   public static obtenerExecutorPorDefecto(): number {
@@ -493,6 +523,7 @@ export class TraductorLuces {
     agregarTerminos(PALABRAS_CUE_SIGUIENTE, 'cue:siguiente');
     agregarTerminos(PALABRAS_CUE_ANTERIOR, 'cue:anterior');
     agregarTerminos(PALABRAS_CUE_DETENER, 'cue:detener');
+    agregarTerminos(PALABRAS_CUE_GUARDAR, 'cue:guardar');
     agregarTerminos(PALABRAS_INTENSIDAD_CINCUENTA, 'intensidad:50');
     agregarTerminos(PALABRAS_INTENSIDAD_CERO, 'intensidad:0');
 
@@ -726,33 +757,292 @@ export class TraductorLuces {
     return tieneCueExplicita;
   }
 
+  private static extraerFadeSegundos(textoNormalizado: string): ResolucionFadeInterna {
+    const matchMalformado = /\b(?:en|con\s+fade(?:\s+de)?|fade(?:\s+de)?)\s+(-?\d+(?:\.\d+\.\d+|\.\.)\d*)\s*(?:segundos?|seg|s)\b/i.exec(
+      textoNormalizado
+    );
+    if (matchMalformado !== null) {
+      return {
+        encontrado: true,
+        textoSinFade: textoNormalizado,
+        error: 'El tiempo de Fade contiene un formato numérico inválido.',
+      };
+    }
+
+    const match = /\b(?:en|con\s+fade(?:\s+de)?|fade(?:\s+de)?)\s+(-?\d+(?:\.\d+)?)\s*(?:segundos?|seg|s)\b/i.exec(
+      textoNormalizado
+    );
+    if (match === null) {
+      return { encontrado: false, textoSinFade: textoNormalizado };
+    }
+
+    const valor = Number(match[1]);
+    if (
+      !Number.isFinite(valor) ||
+      valor < 0 ||
+      valor > 60 ||
+      Math.abs(valor * 10 - Math.round(valor * 10)) > 0.000001
+    ) {
+      return {
+        encontrado: true,
+        textoSinFade: textoNormalizado,
+        error: 'El tiempo de Fade debe ser un número entre 0 y 60 segundos con máximo 1 decimal.',
+      };
+    }
+
+    const normalizado = Math.round(valor * 10) / 10;
+    const textoSinFade = textoNormalizado
+      .replace(match[0], ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return {
+      encontrado: true,
+      valor: normalizado,
+      textoSinFade,
+    };
+  }
+
+  private static interpretarCambioExecutor(
+    textoOriginal: string,
+    textoNormalizado: string
+  ): ResultadoInterpretacion | null {
+    const match = /^(?:cambiar|cambia|usar|usa|seleccionar|selecciona|poner|pon|ir)\s+(?:a\s+|al\s+|el\s+)?(?:executor|ejecutor|exec)\s+(-?\d+)$/i.exec(
+      textoNormalizado
+    );
+    if (match === null) {
+      return null;
+    }
+
+    const execNum = Number(match[1]);
+    if (!Number.isInteger(execNum) || execNum < 1 || execNum > 210) {
+      return TraductorLuces.crearResultadoError(
+        textoOriginal,
+        textoNormalizado,
+        'Executor inválido',
+        'Cambiar Executor',
+        'El número de executor debe ser un entero entre 1 y 210.'
+      );
+    }
+
+    return {
+      exito: true,
+      textoOriginal,
+      textoNormalizado,
+      comandoPayload: null,
+      comandosPayload: [],
+      sintaxisMA2: `Executor activo → ${execNum}`,
+      sintaxisListaMA2: [`Executor activo → ${execNum}`],
+      resumenesComandos: [`Cambiar Executor activo a ${execNum}`],
+      etiquetaGrupo: `Executor ${execNum}`,
+      etiquetaAccion: 'Cambiar Executor',
+      etiquetaValor: `Exec ${execNum}`,
+      nuevoExecutorActivo: execNum,
+    };
+  }
+
+  private static interpretarAccesoRapido(
+    textoOriginal: string,
+    textoNormalizado: string,
+    palabras: readonly string[]
+  ): ResultadoInterpretacion | null {
+    if (TraductorLuces.accesosRapidosActivos.length === 0) {
+      return null;
+    }
+
+    // No interferir si la orden menciona explícitamente un grupo, rango numérico, blackout o color
+    const mencionaGrupo =
+      TraductorLuces.gruposActivos.some((g) => g.sinonimos.some((s) => palabras.includes(s))) ||
+      /\bgrupos?\s+\d+/.test(textoNormalizado) ||
+      PALABRAS_GENERAL.some((p) => palabras.includes(p)) ||
+      palabras.some((p) => p === 'apagon' || p === 'blackout');
+    const mencionaColor = TraductorLuces.coloresActivos.some((c) =>
+      c.sinonimos.some((s) => palabras.includes(s))
+    );
+    if (mencionaGrupo || mencionaColor) {
+      return null;
+    }
+
+    const coincidencias: { acceso: AccesoRapidoMA2; largo: number }[] = [];
+    for (const acceso of TraductorLuces.accesosRapidosActivos) {
+      const frases = Array.from(
+        new Set([
+          TraductorLuces.normalizarTexto(acceso.nombre),
+          ...acceso.alias.map((a) => TraductorLuces.normalizarTexto(a)),
+        ])
+      ).filter((f) => f.length > 0);
+
+      let mejorLargo = 0;
+      for (const frase of frases) {
+        const regex = new RegExp(`(?:^|\\s)${frase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`);
+        if (regex.test(textoNormalizado) && frase.length > mejorLargo) {
+          mejorLargo = frase.length;
+        }
+      }
+      if (mejorLargo > 0) {
+        coincidencias.push({ acceso, largo: mejorLargo });
+      }
+    }
+
+    if (coincidencias.length === 0) {
+      return null;
+    }
+
+    coincidencias.sort((a, b) => b.largo - a.largo);
+    const elegido = coincidencias[0].acceso;
+    const tieneActivar = PALABRAS_ACCESO_ACTIVAR.some((p) => palabras.includes(p));
+    const tieneApagar = PALABRAS_ACCESO_APAGAR.some((p) => palabras.includes(p));
+    if (tieneActivar && tieneApagar) {
+      return TraductorLuces.crearResultadoError(
+        textoOriginal,
+        textoNormalizado,
+        elegido.nombre,
+        'Contradictoria',
+        'Orden contradictoria: no se puede activar y apagar el acceso rápido a la vez.'
+      );
+    }
+
+    const accionResuelta: 'toggle' | 'on' | 'off' | 'go' = tieneActivar
+      ? 'on'
+      : tieneApagar
+        ? 'off'
+        : elegido.accion;
+    const execStr = String(elegido.executor);
+    const payload: ComandoLuces = {
+      accion: accionResuelta,
+      grupo: execStr,
+      executor: execStr,
+      valor: '',
+      tipo: 'executor',
+    };
+    const verboMA2 =
+      accionResuelta === 'on'
+        ? 'On'
+        : accionResuelta === 'off'
+          ? 'Off'
+          : accionResuelta === 'go'
+            ? 'Go'
+            : 'Toggle';
+    const sintaxis = `${verboMA2} Executor ${execStr}`;
+
+    return {
+      exito: true,
+      textoOriginal,
+      textoNormalizado,
+      comandoPayload: payload,
+      comandosPayload: [payload],
+      sintaxisMA2: sintaxis,
+      sintaxisListaMA2: [sintaxis],
+      resumenesComandos: [`${elegido.nombre} (${verboMA2} Exec ${execStr})`],
+      etiquetaGrupo: elegido.nombre,
+      etiquetaAccion: `Acceso Rápido (${verboMA2})`,
+      etiquetaValor: `Exec ${execStr}`,
+    };
+  }
+
   private static interpretarCue(
     textoOriginal: string,
     textoNormalizado: string,
     palabras: readonly string[]
   ): ResultadoInterpretacion {
+    const fade = TraductorLuces.extraerFadeSegundos(textoNormalizado);
+    if (fade.error !== undefined) {
+      return TraductorLuces.crearResultadoError(
+        textoOriginal,
+        textoNormalizado,
+        'Escenas',
+        'Fade inválido',
+        fade.error
+      );
+    }
+    const textoBase = fade.textoSinFade;
+
     let executor = String(TraductorLuces.executorPorDefectoActivo);
-    let textoSinExecutor = textoNormalizado;
+    let textoSinExecutor = textoBase;
 
     const matchExecutor = /\b(?:en\s+(?:el\s+)?)?(?:executor|ejecutor|exec)\s+(-?\d+)\b/.exec(
-      textoNormalizado
+      textoBase
     );
     if (matchExecutor !== null) {
       const execNum = Number(matchExecutor[1]);
-      if (!Number.isInteger(execNum) || execNum < 1 || execNum > 999) {
+      if (!Number.isInteger(execNum) || execNum < 1 || execNum > 210) {
         return TraductorLuces.crearResultadoError(
           textoOriginal,
           textoNormalizado,
           'Executor inválido',
           'Cue',
-          'El número de executor debe ser un entero entre 1 y 999.'
+          'El número de executor debe ser un entero entre 1 y 210.'
         );
       }
       executor = String(execNum);
-      textoSinExecutor = textoNormalizado.replace(matchExecutor[0], ' ').trim();
+      textoSinExecutor = textoBase.replace(matchExecutor[0], ' ').replace(/\s+/g, ' ').trim();
     }
 
-    // 1. Detección de "ir a escena X" / "cue 2.5" / "goto cue X"
+    // 0. Guardar escena (Store): "guardar escena", "guardar escena 3 en executor 11", "grabar escena 2"
+    const esGuardar = PALABRAS_CUE_GUARDAR.some((p) => palabras.includes(p));
+    if (esGuardar) {
+      if (/\d+\.\d+\.\d+|\d+\.\./.test(textoSinExecutor)) {
+        return TraductorLuces.crearResultadoError(
+          textoOriginal,
+          textoNormalizado,
+          `Executor ${executor}`,
+          'Guardar Escena',
+          'El número de cue tiene un formato decimal inválido.'
+        );
+      }
+
+      const matchCueGuardar = /\b(?:escena|escenas|cue|cues)\s+(-?\d+(?:\.\d+)?)\b/.exec(
+        textoSinExecutor
+      );
+      let cueGuardar: string | undefined;
+      if (matchCueGuardar !== null) {
+        const cueStr = matchCueGuardar[1];
+        const cueNum = Number(cueStr);
+        if (!/^\d+(?:\.\d{1,3})?$/.test(cueStr) || !Number.isFinite(cueNum) || cueNum <= 0) {
+          return TraductorLuces.crearResultadoError(
+            textoOriginal,
+            textoNormalizado,
+            `Executor ${executor}`,
+            'Guardar Escena',
+            'El número de cue debe ser positivo con máximo 3 decimales (ej. "3" o "2.5").'
+          );
+        }
+        cueGuardar = cueStr;
+      }
+
+      const payload: ComandoLuces = {
+        accion: 'guardar',
+        grupo: executor,
+        executor,
+        valor: '',
+        tipo: 'cue',
+        ...(cueGuardar !== undefined ? { cue: cueGuardar } : {}),
+        liberarTrasGuardar: true,
+      };
+      const sintaxis =
+        cueGuardar !== undefined
+          ? `Store Cue ${cueGuardar} Executor ${executor} /merge /noconfirm · ClearAll`
+          : `Store Executor ${executor} /noconfirm · ClearAll`;
+
+      return {
+        exito: true,
+        textoOriginal,
+        textoNormalizado,
+        comandoPayload: payload,
+        comandosPayload: [payload],
+        sintaxisMA2: sintaxis,
+        sintaxisListaMA2: [sintaxis],
+        resumenesComandos: [
+          cueGuardar !== undefined
+            ? `Guardar Cue ${cueGuardar} (Exec ${executor})`
+            : `Guardar escena (Exec ${executor})`,
+        ],
+        etiquetaGrupo: `Executor ${executor}`,
+        etiquetaAccion: cueGuardar !== undefined ? `Guardar Cue ${cueGuardar}` : 'Guardar Escena',
+        etiquetaValor: cueGuardar ?? `Exec ${executor}`,
+      };
+    }
+
+    // 1. Detección de "ir a escena X" / "cue 2.5" / "goto cue X" (con Fade opcional)
     if (/\d+\.\d+\.\d+|\d+\.\./.test(textoSinExecutor)) {
       return TraductorLuces.crearResultadoError(
         textoOriginal,
@@ -785,8 +1075,10 @@ export class TraductorLuces {
         executor,
         valor: cueStr,
         tipo: 'cue',
+        ...(fade.encontrado && fade.valor !== undefined ? { fadeSegundos: fade.valor } : {}),
       };
-      const sintaxis = `Goto Cue ${cueStr} Executor ${executor}`;
+      const sufijoFade = fade.encontrado && fade.valor !== undefined ? ` Fade ${fade.valor}` : '';
+      const sintaxis = `Goto Cue ${cueStr} Executor ${executor}${sufijoFade}`;
 
       return {
         exito: true,
@@ -796,10 +1088,10 @@ export class TraductorLuces {
         comandosPayload: [payload],
         sintaxisMA2: sintaxis,
         sintaxisListaMA2: [sintaxis],
-        resumenesComandos: [`Ir al Cue ${cueStr} (Exec ${executor})`],
+        resumenesComandos: [`Ir al Cue ${cueStr} (Exec ${executor})${sufijoFade}`],
         etiquetaGrupo: `Executor ${executor}`,
         etiquetaAccion: `Ir a Cue ${cueStr}`,
-        etiquetaValor: cueStr,
+        etiquetaValor: fade.encontrado && fade.valor !== undefined ? `${cueStr} (${fade.valor}s)` : cueStr,
       };
     }
 
@@ -914,14 +1206,46 @@ export class TraductorLuces {
 
     const palabras = textoNormalizado.split(' ');
 
-    // 0. Prioridad: órdenes de Cues / Escenas (RF-07)
+    // 0a. Prioridad: cambio de Executor activo en interfaz ("cambiar a executor 11", "usar executor 11")
+    const cambioExecutor = TraductorLuces.interpretarCambioExecutor(textoOriginal, textoNormalizado);
+    if (cambioExecutor !== null) {
+      return cambioExecutor;
+    }
+
+    // 0b. Prioridad: órdenes de Cues / Escenas / Guardar (RF-07)
     if (TraductorLuces.esOrdenDeCue(textoNormalizado, palabras)) {
       return TraductorLuces.interpretarCue(textoOriginal, textoNormalizado, palabras);
     }
 
+    // 0c. Prioridad: Accesos Rápidos de cabina por nombre o alias (cuando no hay grupo/color explícito)
+    const accesoRapido = TraductorLuces.interpretarAccesoRapido(
+      textoOriginal,
+      textoNormalizado,
+      palabras
+    );
+    if (accesoRapido !== null) {
+      return accesoRapido;
+    }
+
+    // 0d. Extracción de Fade en segundos ("en 3 segundos", "en 5 s", "en 2.5 seg")
+    const fadeExtraido = TraductorLuces.extraerFadeSegundos(textoNormalizado);
+    if (fadeExtraido.error !== undefined) {
+      return TraductorLuces.crearResultadoError(
+        textoOriginal,
+        textoNormalizado,
+        '—',
+        'Fade inválido',
+        fadeExtraido.error
+      );
+    }
+    const textoParaGrupos = fadeExtraido.textoSinFade;
+    const palabrasParaGrupos = textoParaGrupos.split(' ').filter((p) => p.length > 0);
+    const fadeSegundos = fadeExtraido.encontrado ? fadeExtraido.valor : undefined;
+    const sufijoFade = fadeSegundos !== undefined ? ` Fade ${fadeSegundos}` : '';
+
     // 1. Detección de acciones contradictorias: encender y apagar a la vez
-    const tieneApagar = PALABRAS_APAGAR.some((p) => palabras.includes(p));
-    const tieneEncender = PALABRAS_ENCENDER.some((p) => palabras.includes(p));
+    const tieneApagar = PALABRAS_APAGAR.some((p) => palabrasParaGrupos.includes(p));
+    const tieneEncender = PALABRAS_ENCENDER.some((p) => palabrasParaGrupos.includes(p));
 
     if (tieneApagar && tieneEncender) {
       return TraductorLuces.crearResultadoError(
@@ -935,7 +1259,7 @@ export class TraductorLuces {
 
     // 2. Detección de ambigüedad por múltiples colores
     const coloresDetectados = TraductorLuces.coloresActivos.filter((color) =>
-      color.sinonimos.some((sinonimo) => palabras.includes(sinonimo))
+      color.sinonimos.some((sinonimo) => palabrasParaGrupos.includes(sinonimo))
     );
 
     if (coloresDetectados.length > 1) {
@@ -948,10 +1272,10 @@ export class TraductorLuces {
       );
     }
 
-    const esBlackout = palabras.some((p) => p === 'apagon' || p === 'blackout');
+    const esBlackout = palabrasParaGrupos.some((p) => p === 'apagon' || p === 'blackout');
 
     // 3. Resolución y validación de grupos (ambigüedad y catálogo)
-    const grupoResuelto = TraductorLuces.resolverGrupo(textoNormalizado, palabras, esBlackout);
+    const grupoResuelto = TraductorLuces.resolverGrupo(textoParaGrupos, palabrasParaGrupos, esBlackout);
 
     if (!grupoResuelto.exito || grupoResuelto.id === undefined || grupoResuelto.nombre === undefined) {
       return TraductorLuces.crearResultadoError(
@@ -964,15 +1288,15 @@ export class TraductorLuces {
       );
     }
 
-    const textoSinGrupo = grupoResuelto.textoSinGrupo ?? textoNormalizado;
+    const textoSinGrupo = grupoResuelto.textoSinGrupo ?? textoParaGrupos;
 
     // 4. Color único: puede venir solo o combinado con intensidad (ej. "frontales al 70% en azul")
     const colorResuelto = coloresDetectados.length === 1 ? coloresDetectados[0] : null;
     if (colorResuelto !== null && !esBlackout) {
       const tieneIndicacionIntensidad =
         /\d/.test(textoSinGrupo) ||
-        PALABRAS_INTENSIDAD_CINCUENTA.some((palabra) => palabras.includes(palabra)) ||
-        PALABRAS_INTENSIDAD_CERO.some((palabra) => palabras.includes(palabra)) ||
+        PALABRAS_INTENSIDAD_CINCUENTA.some((palabra) => palabrasParaGrupos.includes(palabra)) ||
+        PALABRAS_INTENSIDAD_CERO.some((palabra) => palabrasParaGrupos.includes(palabra)) ||
         tieneEncender ||
         tieneApagar;
 
@@ -989,7 +1313,7 @@ export class TraductorLuces {
 
         const intensidadAsociada = TraductorLuces.resolverIntensidad(
           textoSinGrupo,
-          palabras,
+          palabrasParaGrupos,
           false
         );
 
@@ -1022,6 +1346,7 @@ export class TraductorLuces {
           grupo: grupoResuelto.id,
           valor: intensidadAsociada.valor,
           tipo: 'intensidad',
+          ...(fadeSegundos !== undefined ? { fadeSegundos } : {}),
         };
         const payloadColor: ComandoLuces = {
           accion: 'color',
@@ -1030,7 +1355,7 @@ export class TraductorLuces {
           tipo: 'color',
         };
 
-        const sintaxisIntensidad = `Group ${grupoResuelto.id} At ${intensidadAsociada.valor}`;
+        const sintaxisIntensidad = `Group ${grupoResuelto.id} At ${intensidadAsociada.valor}${sufijoFade}`;
         const sintaxisColor = `Group ${grupoResuelto.id} At Preset ${colorResuelto.preset}`;
 
         return {
@@ -1042,7 +1367,7 @@ export class TraductorLuces {
           sintaxisMA2: `${sintaxisIntensidad}  ·  ${sintaxisColor}`,
           sintaxisListaMA2: [sintaxisIntensidad, sintaxisColor],
           resumenesComandos: [
-            `${grupoResuelto.nombre} al ${intensidadAsociada.valor}%`,
+            `${grupoResuelto.nombre} al ${intensidadAsociada.valor}%${sufijoFade}`,
             `${grupoResuelto.nombre} · ${colorResuelto.nombre}`,
           ],
           etiquetaGrupo: `${grupoResuelto.nombre} (Grp ${grupoResuelto.id})`,
@@ -1079,7 +1404,7 @@ export class TraductorLuces {
     // 5. Resolución y validación de intensidad pura
     const intensidadResuelta = TraductorLuces.resolverIntensidad(
       textoSinGrupo,
-      palabras,
+      palabrasParaGrupos,
       esBlackout
     );
 
@@ -1103,6 +1428,7 @@ export class TraductorLuces {
       grupo: grupoResuelto.id,
       valor: intensidadResuelta.valor,
       tipo: 'intensidad',
+      ...(fadeSegundos !== undefined ? { fadeSegundos } : {}),
     };
 
     const etiquetaAccion =
@@ -1112,7 +1438,7 @@ export class TraductorLuces {
           ? 'Encender'
           : 'Ajustar Intensidad';
 
-    const sintaxisMA2 = `Group ${grupoResuelto.id} At ${intensidadResuelta.valor}`;
+    const sintaxisMA2 = `Group ${grupoResuelto.id} At ${intensidadResuelta.valor}${sufijoFade}`;
 
     return {
       exito: true,
@@ -1122,10 +1448,10 @@ export class TraductorLuces {
       comandosPayload: [payloadIntensidad],
       sintaxisMA2,
       sintaxisListaMA2: [sintaxisMA2],
-      resumenesComandos: [`${grupoResuelto.nombre} al ${intensidadResuelta.valor}%`],
+      resumenesComandos: [`${grupoResuelto.nombre} al ${intensidadResuelta.valor}%${sufijoFade}`],
       etiquetaGrupo: `${grupoResuelto.nombre} (Grp ${grupoResuelto.id})`,
       etiquetaAccion,
-      etiquetaValor: `${intensidadResuelta.valor}%`,
+      etiquetaValor: fadeSegundos !== undefined ? `${intensidadResuelta.valor}% (${fadeSegundos}s)` : `${intensidadResuelta.valor}%`,
     };
   }
 

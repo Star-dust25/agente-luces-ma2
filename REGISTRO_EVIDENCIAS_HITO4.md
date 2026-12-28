@@ -23,7 +23,7 @@ H4-04 y H4-07 a H4-15 permanecen pendientes de ejecucion por Diego contra grandM
 | Comprobacion | Estado | Evidencia / nota |
 | --- | --- | --- |
 | Rama correcta | APROBADO | `feature/ui-y-diccionario`. |
-| Instalador generado | APROBADO | Generación final 2026-12-06: `release/ClauCode-Lights-1.0.0-x64.exe`, 173832903 bytes; SHA-256 `5AE7E3C0188162D874A9DF823A054DA569169FA440192AFB0DB4C4A3D86334C5`. |
+| Instalador generado | APROBADO | Generación final 2026-12-27: `release/ClauCode-Lights-1.0.0-x64.exe`, 173840068 bytes (165.79 MiB); SHA-256 `AAB94253E4A6F73392F033407F8849D162CD66BB63A8C8A0F49C5C4D58F4DE92`. |
 | Recursos esenciales y ONNX | APROBADO | Inspeccion del ASAR y binarios nativos documentada en `VALIDACION_EMPAQUETADO_RNF08.md`. |
 | Perfil Telnet de ensayo | PENDIENTE MANUAL | La plantilla local contiene `127.0.0.1:30000` y credenciales configuradas. No hay showfile de ensayo autorizado ni salidas aisladas confirmadas. Se encontro `gma2onpc` escuchando en `0.0.0.0:30000`; el usuario confirmo que era seguro cerrar onPC, lo cerro normalmente y una segunda consulta confirmo que no hay listener en el puerto. No se abrio conexion; no se registran valores secretos. Mantener onPC cerrado durante H4-01b. |
 | Aceptacion del Club y Anexo C | PENDIENTE MANUAL | No se recibio evidencia de validacion ni entrega formal. |
@@ -73,17 +73,17 @@ La doble confirmacion de **Liberar** (3,5 s), el traslado de **Deshacer**, los c
 
 El encoder q8 cacheado es invalido para el ONNX Runtime instalado o esta incompleto/corrupto. No es un fallo confirmado del codigo de captura de voz ni del decoder. La ruta coincide con la utilizada por el ejecutable y el cache no contiene el encoder valido.
 
-## Verificación automatizada del pulido final — 2026-12-06
+## Verificación automatizada del pulido final — 2026-12-27
 
-`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test`, `npm.cmd run test:latencia` y `npm.cmd run dist:win` finalizaron con código 0. El conjunto ordinario pasó **7/7 suites** (470 llamadas de aserción contadas en los archivos vigentes); el p95 total local de loopback fue **2.173 ms**. Es una medición local simulada, no latencia real hacia onPC o luminarias.
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test`, `npm.cmd run test:latencia` y `npm.cmd run dist:win` finalizaron con código 0. El conjunto ordinario pasó **7/7 suites (561 aserciones estáticas / 810 dinámicas)**; el p95 total local de loopback fue **0.364 ms**. Es una medición local simulada, no latencia real hacia onPC o luminarias.
 
-No se cuenta con una corrida automática reproducible y adjunta de CLS/desbordes en esta sesión; esas comprobaciones visuales permanecen pendientes para Modo Cabina y Día en los tamaños indicados. Se comprobaron cero usos de `any` mediante búsqueda. La generación final no mostró advertencia de `author`; `app.asar.unpacked` contiene únicamente los binarios nativos `win32/x64`.
+Se comprobaron **0 usos de `any`** en `src/` y `frontend/src/` y **0 clases CSS huérfanas** en `frontend/src/styles.css`. La generación final no mostró advertencia de `author`; `app.asar.unpacked` contiene únicamente los binarios nativos `win32/x64`.
 
 | Artefacto final | Resultado |
 | --- | --- |
 | Ruta | `release/ClauCode-Lights-1.0.0-x64.exe` |
-| Tamaño | **173832903 bytes (165.779975 MiB)** |
-| SHA-256 | `5AE7E3C0188162D874A9DF823A054DA569169FA440192AFB0DB4C4A3D86334C5` |
+| Tamaño | **173840068 bytes (165.79 MiB)** |
+| SHA-256 | `AAB94253E4A6F73392F033407F8849D162CD66BB63A8C8A0F49C5C4D58F4DE92` |
 
 H4-10 permanece **NO APLICA / RETIRADO POR SIMPLIFICACIÓN**; RF-05 sigue cubierto por los nueve presets Pool 4. H4-08, H4-09, H4-11, H4-13–H4-15, Anexo C y aceptación del Club no se declaran realizados y continúan pendientes de evidencia manual.
 

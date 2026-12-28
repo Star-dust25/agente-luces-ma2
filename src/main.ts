@@ -197,6 +197,7 @@ class ControladorPrincipalMA2 {
   private eliminarListenersIPC(): void {
     ipcMain.removeHandler(CANALES_IPC.INVOCAR_COMANDO);
     ipcMain.removeHandler(CANALES_IPC.OBTENER_ESTADO);
+    ipcMain.removeHandler(CANALES_IPC.RECONECTAR);
     ipcMain.removeHandler(CANALES_IPC.OBTENER_CONFIG);
     ipcMain.removeHandler(CANALES_IPC.GUARDAR_CONFIG);
     ipcMain.removeHandler(CANALES_IPC.TRANSCRIBIR_AUDIO);

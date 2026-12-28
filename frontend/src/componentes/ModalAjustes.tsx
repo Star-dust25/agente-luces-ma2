@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type {
+  AccesoRapidoMA2,
   ConfiguracionColorMA2,
   ConfiguracionGrupoMA2,
   ConfiguracionSistemaMA2,
@@ -13,7 +14,7 @@ interface PropiedadesModalAjustes {
   readonly alGuardar: (nuevaConfig: ConfiguracionSistemaMA2) => Promise<void>;
 }
 
-type PestanaAjustes = 'conexion' | 'grupos' | 'colores';
+type PestanaAjustes = 'conexion' | 'grupos' | 'colores' | 'accesos';
 
 interface GrupoEditable {
   readonly id: string;
@@ -28,6 +29,14 @@ interface ColorEditable {
   readonly preset: string;
   readonly hex: string;
   readonly sinonimosTexto: string;
+}
+
+interface AccesoRapidoEditable {
+  readonly id: string;
+  readonly nombre: string;
+  readonly aliasTexto: string;
+  readonly executor: string;
+  readonly accion: AccesoRapidoMA2['accion'];
 }
 
 function convertirTextoALista(texto: string, respaldo: readonly string[]): readonly string[] {
@@ -82,7 +91,33 @@ export function ModalAjustes({
     }))
   );
 
+  const [accesosEditables, setAccesosEditables] = useState<readonly AccesoRapidoEditable[]>(() =>
+    (configuracionActual.accesosRapidos ?? []).slice(0, 4).map((a) => ({
+      id: a.id,
+      nombre: a.nombre,
+      aliasTexto: a.alias.join(', '),
+      executor: String(a.executor),
+      accion: a.accion,
+    }))
+  );
+
   const [errorValidacion, setErrorValidacion] = useState<string | null>(null);
+
+  const actualizarAcceso = (
+    id: string,
+    campo: 'nombre' | 'aliasTexto' | 'executor' | 'accion',
+    valor: string
+  ) => {
+    setAccesosEditables((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? campo === 'accion'
+            ? { ...a, accion: valor as AccesoRapidoMA2['accion'] }
+            : { ...a, [campo]: valor }
+          : a
+      )
+    );
+  };
 
   const actualizarGrupo = (
     id: string,
@@ -120,8 +155,8 @@ export function ModalAjustes({
       return;
     }
 
-    if (!Number.isInteger(execNum) || execNum < 1 || execNum > 999) {
-      setErrorValidacion('El executor por defecto debe estar entre 1 y 999.');
+    if (!Number.isInteger(execNum) || execNum < 1 || execNum > 210) {
+      setErrorValidacion('El executor por defecto debe estar entre 1 y 210.');
       setPestana('conexion');
       return;
     }
@@ -166,6 +201,32 @@ export function ModalAjustes({
       });
     }
 
+    const accesosFinales: AccesoRapidoMA2[] = [];
+    for (let i = 0; i < accesosEditables.length; i += 1) {
+      const a = accesosEditables[i];
+      const execAcceso = Number(a.executor.trim());
+      if (a.nombre.trim().length === 0) {
+        setErrorValidacion(`El nombre del acceso rápido #${i + 1} no puede estar vacío.`);
+        setPestana('accesos');
+        return;
+      }
+      if (!Number.isInteger(execAcceso) || execAcceso < 1 || execAcceso > 210) {
+        setErrorValidacion(`El executor de "${a.nombre}" debe ser un entero entre 1 y 210.`);
+        setPestana('accesos');
+        return;
+      }
+      accesosFinales.push({
+        id: a.id,
+        nombre: a.nombre.trim(),
+        alias: convertirTextoALista(
+          a.aliasTexto,
+          configuracionActual.accesosRapidos?.[i]?.alias ?? [a.nombre.toLowerCase()]
+        ),
+        executor: execAcceso,
+        accion: a.accion,
+      });
+    }
+
     setErrorValidacion(null);
     await alGuardar({
       conexion: {
@@ -181,6 +242,7 @@ export function ModalAjustes({
         tema,
         autoEjecutarVoz,
       },
+      ...(accesosFinales.length > 0 ? { accesosRapidos: accesosFinales } : {}),
     });
   };
 
@@ -237,6 +299,15 @@ export function ModalAjustes({
           >
             Colores (4.1–4.9)
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestana === 'accesos'}
+            className={`pestana-btn${pestana === 'accesos' ? ' activa' : ''}`}
+            onClick={() => setPestana('accesos')}
+          >
+            Accesos Rápidos
+          </button>
         </div>
 
         <div className="modal-contenido">
@@ -282,11 +353,11 @@ export function ModalAjustes({
               </label>
 
               <label className="campo-form">
-                <span>Executor por defecto (Cues)</span>
+                <span>Executor por defecto (Cues, 1–210)</span>
                 <input
                   type="number"
                   min={1}
-                  max={999}
+                  max={210}
                   value={executorDefecto}
                   onChange={(e) => setExecutorDefecto(e.target.value)}
                 />
@@ -382,6 +453,48 @@ export function ModalAjustes({
                     value={c.sinonimosTexto}
                     onChange={(e) => actualizarColor(c.id, 'sinonimosTexto', e.target.value)}
                     aria-label={`Sinónimos del color ${c.id}`}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {pestana === 'accesos' && (
+            <div className="lista-editable">
+              {accesosEditables.map((a) => (
+                <div key={a.id} className="fila-editable fila-editable-acceso">
+                  <input
+                    type="text"
+                    value={a.nombre}
+                    onChange={(e) => actualizarAcceso(a.id, 'nombre', e.target.value)}
+                    placeholder="Nombre"
+                    aria-label={`Nombre del acceso rápido ${a.id}`}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={210}
+                    className="input-preset"
+                    value={a.executor}
+                    onChange={(e) => actualizarAcceso(a.id, 'executor', e.target.value)}
+                    aria-label={`Executor del acceso rápido ${a.nombre}`}
+                  />
+                  <select
+                    value={a.accion}
+                    onChange={(e) => actualizarAcceso(a.id, 'accion', e.target.value)}
+                    aria-label={`Acción del acceso rápido ${a.nombre}`}
+                  >
+                    <option value="toggle">Toggle</option>
+                    <option value="on">On</option>
+                    <option value="off">Off</option>
+                    <option value="go">Go</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={a.aliasTexto}
+                    onChange={(e) => actualizarAcceso(a.id, 'aliasTexto', e.target.value)}
+                    placeholder="Alias separados por coma"
+                    aria-label={`Alias del acceso rápido ${a.nombre}`}
                   />
                 </div>
               ))}

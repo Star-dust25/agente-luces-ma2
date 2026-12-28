@@ -12,6 +12,11 @@ export const ACCIONES_PERMITIDAS: ReadonlySet<TipoAccionLuz> = new Set<TipoAccio
   'anterior',
   'ir_cue',
   'detener',
+  'guardar',
+  'toggle',
+  'on',
+  'off',
+  'go',
   'seleccionar',
   'liberar',
 ]);
@@ -21,6 +26,14 @@ export const ACCIONES_CUE: ReadonlySet<TipoAccionLuz> = new Set<TipoAccionLuz>([
   'anterior',
   'ir_cue',
   'detener',
+  'guardar',
+]);
+
+export const ACCIONES_EXECUTOR: ReadonlySet<TipoAccionLuz> = new Set<TipoAccionLuz>([
+  'toggle',
+  'on',
+  'off',
+  'go',
 ]);
 
 export const ACCIONES_PROGRAMADOR: ReadonlySet<TipoAccionLuz> = new Set<TipoAccionLuz>([
@@ -33,6 +46,7 @@ export const TIPOS_PARAMETRO_PERMITIDOS: ReadonlySet<TipoParametroLuz> = new Set
   'color',
   'cue',
   'programador',
+  'executor',
 ]);
 
 const CARACTERES_CONTROL_O_INYECCION = /[\r\n;\x00-\x1f]/;
@@ -96,12 +110,29 @@ export function validarPresetColor(preset: string): string | null {
 }
 
 /**
- * Valida que el número de executor sea un entero positivo entre 1 y 999 (RF-07).
+ * Valida que el número de executor sea un entero positivo entre 1 y 210 (RF-07).
  */
 export function validarExecutor(executor: string): string | null {
   const limpio = executor.trim();
-  if (!REGEX_EXECUTOR_VALIDO.test(limpio)) {
-    return 'El executor debe ser un número entero entre 1 y 999.';
+  const numero = Number(limpio);
+  if (!REGEX_EXECUTOR_VALIDO.test(limpio) || !Number.isInteger(numero) || numero < 1 || numero > 210) {
+    return 'El executor debe ser un número entero entre 1 y 210.';
+  }
+  return null;
+}
+
+/**
+ * Valida el tiempo de transición Fade en segundos: [0, 60] con máximo 1 decimal.
+ */
+export function validarFadeSegundos(fade: number): string | null {
+  if (
+    typeof fade !== 'number' ||
+    !Number.isFinite(fade) ||
+    fade < 0 ||
+    fade > 60 ||
+    Math.abs(fade * 10 - Math.round(fade * 10)) > 0.000001
+  ) {
+    return 'El tiempo de Fade debe ser un número entre 0 y 60 segundos con máximo 1 decimal.';
   }
   return null;
 }
@@ -191,7 +222,8 @@ export function bloqueoDeSeguridad(
     (ordenOriginal !== null && CARACTERES_CONTROL_O_INYECCION.test(ordenOriginal)) ||
     CARACTERES_CONTROL_O_INYECCION.test(comando.grupo ?? '') ||
     CARACTERES_CONTROL_O_INYECCION.test(comando.valor ?? '') ||
-    CARACTERES_CONTROL_O_INYECCION.test(comando.executor ?? '')
+    CARACTERES_CONTROL_O_INYECCION.test(comando.executor ?? '') ||
+    CARACTERES_CONTROL_O_INYECCION.test(comando.cue ?? '')
   ) {
     return 'Caracteres no permitidos detectados por seguridad.';
   }
@@ -204,6 +236,18 @@ export function bloqueoDeSeguridad(
     return 'La acción solicitada no es válida.';
   }
 
+  // Reglas estrictas para Accesos Rápidos / Executor (toggle, on, off, go)
+  if (comando.tipo === 'executor') {
+    if (!ACCIONES_EXECUTOR.has(comando.accion)) {
+      return 'La acción no es compatible con el parámetro executor.';
+    }
+    if (comando.fadeSegundos !== undefined) {
+      return 'Las acciones directas de executor no admiten Fade.';
+    }
+    const executorSolicitado = comando.executor ?? comando.grupo;
+    return validarExecutor(executorSolicitado);
+  }
+
   // Reglas estrictas para Cues / Escenas (RF-07)
   if (comando.tipo === 'cue') {
     if (!ACCIONES_CUE.has(comando.accion)) {
@@ -214,10 +258,30 @@ export function bloqueoDeSeguridad(
     if (errorExec !== null) {
       return errorExec;
     }
+    if (comando.fadeSegundos !== undefined) {
+      const errorFade = validarFadeSegundos(comando.fadeSegundos);
+      if (errorFade !== null) {
+        return errorFade;
+      }
+    }
     if (comando.accion === 'ir_cue') {
       const errorCue = validarNumeroCue(comando.valor ?? '');
       if (errorCue !== null) {
         return errorCue;
+      }
+    }
+    if (comando.accion === 'guardar') {
+      if (comando.cue !== undefined && comando.cue.trim().length > 0) {
+        const errorCue = validarNumeroCue(comando.cue);
+        if (errorCue !== null) {
+          return errorCue;
+        }
+      }
+      if (
+        comando.liberarTrasGuardar !== undefined &&
+        typeof comando.liberarTrasGuardar !== 'boolean'
+      ) {
+        return 'El indicador de liberación tras guardar debe ser booleano.';
       }
     }
     return null;
@@ -241,6 +305,9 @@ export function bloqueoDeSeguridad(
 
   if (ACCIONES_CUE.has(comando.accion)) {
     return 'Las acciones de escena solo son compatibles con el parámetro cue.';
+  }
+  if (ACCIONES_EXECUTOR.has(comando.accion)) {
+    return 'Las acciones de executor solo son compatibles con el parámetro executor.';
   }
   if (ACCIONES_PROGRAMADOR.has(comando.accion)) {
     return 'Las acciones de selección y liberación solo son compatibles con el programador.';
@@ -298,6 +365,10 @@ export function bloqueoDeSeguridad(
   if (comando.tipo === 'intensidad') {
     const errorIntensidad = validarValorIntensidad(comando.valor);
     if (errorIntensidad !== null) return errorIntensidad;
+    if (comando.fadeSegundos !== undefined) {
+      const errorFade = validarFadeSegundos(comando.fadeSegundos);
+      if (errorFade !== null) return errorFade;
+    }
   } else if (comando.tipo === 'color') {
     const errorColor = validarPresetColor(comando.valor);
     if (errorColor !== null) return errorColor;

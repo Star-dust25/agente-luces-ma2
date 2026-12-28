@@ -21,6 +21,7 @@ const {
   validarPresetColor,
   validarExecutor,
   validarNumeroCue,
+  validarFadeSegundos,
 } = require('../src/seguridadComandos.ts');
 
 function bloqueoDeOrden(orden) {
@@ -217,12 +218,13 @@ assert.match(
 );
 
 // ---------------------------------------------------------
-// 13. Validación estricta para Cues / Escenas (RF-07)
+// 13. Validación estricta para Cues / Escenas (RF-07) — Executor 1–210
 // ---------------------------------------------------------
 assert.equal(validarExecutor('1'), null);
-assert.equal(validarExecutor('999'), null);
-assert.match(validarExecutor('0'), /entre 1 y 999/);
-assert.match(validarExecutor('1000'), /entre 1 y 999/);
+assert.equal(validarExecutor('210'), null);
+assert.match(validarExecutor('0'), /entre 1 y 210/);
+assert.match(validarExecutor('211'), /entre 1 y 210/);
+assert.match(validarExecutor('999'), /entre 1 y 210/);
 
 assert.equal(validarNumeroCue('3'), null);
 assert.equal(validarNumeroCue('2.5'), null);
@@ -252,7 +254,7 @@ assert.match(
     valor: '',
     tipo: 'cue',
   }),
-  /entre 1 y 999/
+  /entre 1 y 210/
 );
 
 // ---------------------------------------------------------
@@ -311,5 +313,77 @@ assert.match(
   bloqueoDeSeguridad({ accion: 'seleccionar', grupo: '2', valor: '', tipo: 'intensidad' }),
   /programador/i
 );
+
+// ---------------------------------------------------------
+// 15. Accesos Rápidos (tipo: 'executor'), Guardar escena y Fade [0, 60]
+// ---------------------------------------------------------
+for (const accion of ['toggle', 'on', 'off', 'go']) {
+  assert.equal(
+    bloqueoDeSeguridad({ accion, grupo: '15', executor: '15', valor: '', tipo: 'executor' }),
+    null
+  );
+}
+assert.match(
+  bloqueoDeSeguridad({ accion: 'toggle', grupo: '0', executor: '0', valor: '', tipo: 'executor' }),
+  /1 y 210/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'toggle', grupo: '211', executor: '211', valor: '', tipo: 'executor' }),
+  /1 y 210/i
+);
+assert.match(
+  bloqueoDeSeguridad({ accion: 'encender', grupo: '15', executor: '15', valor: '', tipo: 'executor' }),
+  /no es compatible/i
+);
+
+assert.equal(
+  bloqueoDeSeguridad({
+    accion: 'guardar',
+    grupo: '11',
+    executor: '11',
+    cue: '3',
+    valor: '',
+    tipo: 'cue',
+    liberarTrasGuardar: true,
+  }),
+  null
+);
+assert.equal(
+  bloqueoDeSeguridad({
+    accion: 'guardar',
+    grupo: '11',
+    executor: '11',
+    valor: '',
+    tipo: 'cue',
+    liberarTrasGuardar: false,
+  }),
+  null
+);
+assert.match(
+  bloqueoDeSeguridad({
+    accion: 'guardar',
+    grupo: '11',
+    executor: '11',
+    cue: '3; ClearAll',
+    valor: '',
+    tipo: 'cue',
+  }),
+  /seguridad/i
+);
+
+for (const fadeOk of [0, 2.5, 60]) {
+  assert.equal(validarFadeSegundos(fadeOk), null);
+  assert.equal(
+    bloqueoDeSeguridad({ accion: 'ajustar', grupo: '1', valor: '50', tipo: 'intensidad', fadeSegundos: fadeOk }),
+    null
+  );
+}
+for (const fadeMal of [-1, 60.1, 2.55, Number.NaN]) {
+  assert.match(validarFadeSegundos(fadeMal), /0 y 60/i);
+  assert.match(
+    bloqueoDeSeguridad({ accion: 'ajustar', grupo: '1', valor: '50', tipo: 'intensidad', fadeSegundos: fadeMal }),
+    /0 y 60/i
+  );
+}
 
 console.log('Todos los casos de seguridad del frontend: correctos');

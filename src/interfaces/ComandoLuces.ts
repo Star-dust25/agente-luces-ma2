@@ -380,7 +380,13 @@ export function esComandoLucesValido(cargaUtil: unknown): cargaUtil is ComandoLu
 
   if (accion === 'guardar') {
     const cue = cargaUtil['cue'];
-    return cue === undefined || (typeof cue === 'string' && esNumeroCueValido(cue));
+    const liberarTrasGuardar = cargaUtil['liberarTrasGuardar'];
+    const cueValido =
+      cue === undefined ||
+      (typeof cue === 'string' && !EXPRESION_CONTROL_TELNET.test(cue) && esNumeroCueValido(cue));
+    const liberarValido =
+      liberarTrasGuardar === undefined || typeof liberarTrasGuardar === 'boolean';
+    return cueValido && liberarValido;
   }
 
   return true;
@@ -430,6 +436,24 @@ function esColorConfigValido(valor: unknown): valor is ConfiguracionColorMA2 {
   );
 }
 
+function esAccesoRapidoConfigValido(valor: unknown): valor is AccesoRapidoMA2 {
+  if (!esObjetoNoNulo(valor)) {
+    return false;
+  }
+  const executor = valor['executor'];
+  const accion = valor['accion'];
+  return (
+    esCadenaSeguraNoVacia(valor['id']) &&
+    esCadenaSeguraNoVacia(valor['nombre']) &&
+    esListaSinonimosValida(valor['alias']) &&
+    typeof executor === 'number' &&
+    Number.isInteger(executor) &&
+    executor >= 1 &&
+    executor <= 210 &&
+    (accion === 'toggle' || accion === 'on' || accion === 'off' || accion === 'go')
+  );
+}
+
 /**
  * Type Guard estricto para validar el esquema completo de config.json.
  */
@@ -443,6 +467,7 @@ export function esConfiguracionSistemaValida(valor: unknown): valor is Configura
   const grupos = valor['grupos'];
   const colores = valor['colores'];
   const interfaz = valor['interfaz'];
+  const accesosRapidos = valor['accesosRapidos'];
 
   if (!esObjetoNoNulo(conexion) || !esObjetoNoNulo(interfaz)) {
     return false;
@@ -475,5 +500,19 @@ export function esConfiguracionSistemaValida(valor: unknown): valor is Configura
   const interfazValida =
     (tema === 'cabina' || tema === 'dia') && typeof autoEjecutarVoz === 'boolean';
 
-  return conexionValida && executorValido && gruposValidos && coloresValidos && interfazValida;
+  const accesosValidos =
+    accesosRapidos === undefined ||
+    (Array.isArray(accesosRapidos) &&
+      accesosRapidos.length >= 1 &&
+      accesosRapidos.length <= 4 &&
+      accesosRapidos.every(esAccesoRapidoConfigValido));
+
+  return (
+    conexionValida &&
+    executorValido &&
+    gruposValidos &&
+    coloresValidos &&
+    interfazValida &&
+    accesosValidos
+  );
 }

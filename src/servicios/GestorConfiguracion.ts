@@ -277,7 +277,66 @@ export class GestorConfiguracion implements IGestorConfiguracion {
         tema: config.interfaz.tema,
         autoEjecutarVoz: config.interfaz.autoEjecutarVoz,
       },
+      accesosRapidos: this.normalizarAccesosRapidos(config.accesosRapidos),
     };
+  }
+
+  private normalizarAccesosRapidos(
+    accesos: ConfiguracionSistemaMA2['accesosRapidos']
+  ): NonNullable<ConfiguracionSistemaMA2['accesosRapidos']> {
+    const respaldo = CONFIGURACION_SISTEMA_POR_DEFECTO.accesosRapidos ?? [];
+    if (!Array.isArray(accesos) || accesos.length === 0) {
+      return respaldo.map((a) => ({ ...a, alias: [...a.alias] }));
+    }
+
+    const normalizados = accesos
+      .slice(0, 4)
+      .filter(
+        (a) =>
+          typeof a.id === 'string' &&
+          a.id.trim().length > 0 &&
+          typeof a.nombre === 'string' &&
+          a.nombre.trim().length > 0 &&
+          Number.isInteger(a.executor) &&
+          a.executor >= 1 &&
+          a.executor <= 210 &&
+          (a.accion === 'toggle' || a.accion === 'on' || a.accion === 'off' || a.accion === 'go')
+      )
+      .map((a) => {
+        const nombreLimpio = a.nombre.trim();
+        const aliasNormalizados = Array.from(
+          new Set(
+            a.alias
+              .map((s: string) =>
+                s
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .toLowerCase()
+                  .trim()
+              )
+              .filter((s: string) => s.length > 0)
+          )
+        );
+        return {
+          id: a.id.trim(),
+          nombre: nombreLimpio,
+          alias:
+            aliasNormalizados.length > 0
+              ? aliasNormalizados
+              : [
+                  nombreLimpio
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase(),
+                ],
+          executor: a.executor,
+          accion: a.accion,
+        };
+      });
+
+    return normalizados.length > 0
+      ? normalizados
+      : respaldo.map((a) => ({ ...a, alias: [...a.alias] }));
   }
 
   private clonarConfiguracion(config: ConfiguracionSistemaMA2): ConfiguracionSistemaMA2 {

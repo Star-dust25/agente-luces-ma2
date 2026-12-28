@@ -127,6 +127,39 @@ async function probar() {
     await sinAutenticar.cerrar();
     await nuevoDestino.cerrar();
   }
+
+  // Prueba de forzarReconexion(): cancela backoff largo, no duplica sockets y reconecta de inmediato.
+  const consolaReconexion = await crearConsolaSimulada();
+  const clienteForzado = new ClienteTelnetMA2(constructor, {
+    host: '127.0.0.1',
+    puerto: consolaReconexion.puerto,
+    usuario: 'qa',
+    contrasena: 'prueba',
+    retrasoBaseReconexionMs: 10000,
+    retrasoMaximoReconexionMs: 30000,
+  });
+  try {
+    clienteForzado.conectar();
+    await esperar(() => clienteForzado.obtenerEstado() === 'AUTENTICADO', 'sesión inicial antes de forzar');
+    assert.equal(consolaReconexion.conexiones, 1);
+
+    // Simula corte de red: entrará en backoff largo de 10 s
+    for (const socket of consolaReconexion.sockets) socket.destroy();
+    await esperar(() => clienteForzado.obtenerEstado() === 'RECONECTANDO', 'espera backoff largo');
+
+    const inicioForzado = Date.now();
+    clienteForzado.forzarReconexion();
+    await esperar(() => clienteForzado.obtenerEstado() === 'AUTENTICADO', 'reconexión forzada inmediata', 1500);
+    const duracionForzado = Date.now() - inicioForzado;
+    assert.ok(duracionForzado < 1500, `forzarReconexion debe cancelar el backoff largo (tardó ${duracionForzado} ms)`);
+    assert.equal(consolaReconexion.conexiones, 2, 'No debe duplicar sockets al forzar reconexión');
+    assert.equal(consolaReconexion.sockets.size, 1, 'Debe quedar exactamente un socket activo');
+    assert.equal(await clienteForzado.enviarComando('Toggle Executor 15'), true);
+    await esperar(() => consolaReconexion.lineas.includes('Toggle Executor 15'), 'comando tras forzar reconexión');
+  } finally {
+    clienteForzado.desconectar();
+    await consolaReconexion.cerrar();
+  }
   console.log('Integración Telnet simulada: correcta.');
 }
 

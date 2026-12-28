@@ -18,7 +18,7 @@ El software construye comandos grandMA2 y los entrega por Telnet. Una entrega co
 | Guardar escena | `Guardar escena [cue] [en executor]` genera sintaxis Store y puede liberar el Programador con `ClearAll`. |
 | Seguimiento | **Actividad** muestra comandos entregados y errores; la entrada nueva destaca brevemente. **Deshacer**, junto a **Todos** y **Liberar**, intenta restaurar el estado anterior representable de grupos; no deshace cues ni garantiza restauración física. **Liberar** requiere dos clics dentro de 3,5 s o Escape para cancelar. El campo de texto conserva un historial de órdenes enviadas. |
 | Ajustes y estado | **Ajustes** edita conexión, executor, grupos, colores, tema y autoejecución de voz. Los cambios del catálogo se aplican en caliente; cambiar host, puerto o credenciales inicia la reconexión Telnet. La cabecera indica **Conectando...**, **Autenticando...**, **Conectado**, **Reconectando...** o **Sin conexión**. |
-| Apariencia | **Modo Cabina (Oscuro)** y **Modo Día (Gris Suave)**. Un único aviso en cápsula inferior señala errores y eventos importantes; los envíos normales quedan en **Actividad**. |
+| Apariencia | **Modo Cabina (Oscuro)** y **Modo Día (Técnico)**. Un único aviso en cápsula inferior señala errores y eventos importantes; los envíos normales quedan en **Actividad**. |
 
 Estas funciones se han inspeccionado en el código y tienen pruebas automáticas para partes concretas. La respuesta de grandMA2 onPC, la experiencia visual en Electron y la operación completa sin internet requieren las pruebas manuales descritas más abajo.
 
@@ -127,8 +127,8 @@ Las pruebas automáticas usan archivos temporales y transcriptores simulados par
 ## Manual rápido de operador de cabina
 
 1. **Abrir:** en la raíz del proyecto, ejecuta `npm run start:all` y espera la ventana de Electron. Abre antes un showfile de ensayo en grandMA2 onPC y comprueba que la conexión Telnet de prueba esté habilitada.
-2. **Comprobar conexión:** mira la cabecera. **Conectado** significa que grandMA2 confirmó el login; **Autenticando...** indica que el socket abrió pero aún no confirmó sesión; **Sin conexión** indica error o desconexión. **Conectando...** y **Reconectando...** señalan intentos en curso. El icono **Reconectar consola** actualiza la lectura de estado y configuración; el cliente Telnet hace los reintentos de red.
-3. **Elegir grupos:** clic en una tarjeta; Ctrl+Clic para varios; **Todos** para el catálogo completo. Doble clic en una tarjeta, o clic en su porcentaje, alterna 0%/100% para ese grupo.
+2. **Comprobar conexión:** mira la cabecera. **Conectado** significa que grandMA2 confirmó el login; **Autenticando...** indica que el socket abrió pero aún no confirmó sesión; **Sin conexión** indica error o desconexión. **Conectando...** y **Reconectando...** señalan intentos en curso. El icono **Reconectar consola** fuerza una reconexión TCP inmediata cancelando el backoff sin duplicar sockets.
+3. **Elegir grupos:** clic en una tarjeta; Ctrl+Clic para varios; **Todos** para el catálogo completo. El botón **Power** de cada tarjeta (o doble clic en la tarjeta) alterna 0%/100% para ese grupo.
 4. **Cambiar intensidad:** usa los botones **0%**, **25%**, **50%**, **75%** y **100%** o mueve el slider. El slider envía el valor final al soltar el puntero; con teclado, al soltar la tecla de ajuste. Comprueba la selección antes de enviar.
 5. **Aplicar color:** pulsa un botón redondo; su nombre y preset aparecen al pasar el puntero. Se envía ese preset a los grupos seleccionados.
 6. **Dictar o escribir:** escribe en **Orden de Iluminación** y revisa la vista previa antes de pulsar **Ejecutar** o Enter. Para voz, pulsa **Hablar** para iniciar y de nuevo para detener, o mantén presionado y suelta. Con la autoejecución desactivada en **Ajustes**, revisa la transcripción antes de enviarla.
@@ -137,7 +137,7 @@ Las pruebas automáticas usan archivos temporales y transcriptores simulados par
 9. **Consultar atajos:** pulsa **?** en la cabecera. El código admite **Alt + 1…6** para seleccionar un ID de grupo, **Alt + 0** para todos, **Ctrl + K** o **/** para enfocar la orden, **Alt + Espacio** para mantener y hablar, y **↑ / ↓** para recorrer el historial cuando el campo de texto tiene el foco.
 10. **Revisar o deshacer:** **Actividad** muestra la entrega de cada orden; **Deshacer** junto a **Todos** y **Liberar** indica cuántos pasos quedan y se deshabilita cuando no hay ninguno. Confirma el efecto en onPC: la app no lee de vuelta el estado físico de las luminarias.
 11. **Abrir Ajustes:** pulsa **Ajustes** para cambiar conexión, executor, nombres y sinónimos de grupos, presets, tema o autoejecución de voz. Guarda y revisa el resultado antes de continuar.
-12. **Si se pierde conexión:** detén los envíos, consulta **Actividad** y el aviso inferior, verifica host, puerto y cuenta con el operador y espera el reintento automático. El icono **Reconectar consola** refresca la lectura, pero no fuerza una conexión nueva inmediata. No repitas órdenes cuyo resultado físico sea incierto.
+12. **Si se pierde conexión:** detén los envíos, consulta **Actividad** y el aviso inferior, verifica host, puerto y cuenta con el operador y espera el reintento automático o pulsa el icono **Reconectar consola** para forzar una reconexión TCP inmediata. No repitas órdenes cuyo resultado físico sea incierto.
 13. **Liberar:** el primer clic arma **Liberar** durante 3,5 segundos; una segunda pulsación dentro del plazo envía `ClearAll`, registra la acción y restablece el estado manual local a 0% sin filtro. Esperar o pulsar Escape cancela sin enviar.
 14. **Blackout:** el primer clic arma **¿Confirmar Blackout?** durante unos 3,5 segundos; una segunda pulsación dentro de ese plazo envía el apagón general a los grupos configurados. Úsalo únicamente en un showfile de ensayo con salidas aisladas y **nunca durante una función activa**.
 
@@ -145,7 +145,7 @@ Las pruebas automáticas usan archivos temporales y transcriptores simulados par
 
 [VALIDACION_HITOS_2_Y_3.md](VALIDACION_HITOS_2_Y_3.md) registra fechas, resultados y alcance de las pruebas. [GUIA_PRUEBAS_MANUALES_HITOS_2_Y_3.md](GUIA_PRUEBAS_MANUALES_HITOS_2_Y_3.md) indica cómo verificar Electron, voz española, red desconectada y grandMA2 onPC. Las suites unitarias y el servidor Telnet simulado **no sustituyen las pruebas físicas ni la aceptación del Club de Arte y Cultura**.
 
-En la verificación automatizada del bloque final, `npm test` pasó **7/7 suites** (470 llamadas de aserción contadas en los archivos vigentes); `npm run test:latencia` midió **2.173 ms de p95 total local** en loopback. No se afirma una verificación presencial de Electron, grandMA2 onPC ni firma del Club. CLS y desbordes visuales quedan pendientes de validación automática reproducible en los tamaños indicados.
+En la verificación automatizada del bloque final, `npm test` pasó **7/7 suites (561 aserciones estáticas / 810 dinámicas)**; `npm run test:latencia` midió **0.364 ms de p95 total local** en loopback (`< 100 ms`). No se afirma una verificación presencial de Electron, grandMA2 onPC ni firma del Club.
 
 ### Empaquetado Windows RNF-08
 

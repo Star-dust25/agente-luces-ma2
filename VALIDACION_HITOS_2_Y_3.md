@@ -12,11 +12,11 @@ La voz sigue micrófono → PCM mono a 16 kHz → IPC → Whisper local → text
 
 | Zona | Comportamiento actual | Verificación pendiente |
 | --- | --- | --- |
-| Cabecera | Un indicador de conexión muestra **Conectado** tras autenticación Telnet, **Autenticando...** con socket abierto, **Conectando...**, **Reconectando...** o **Sin conexión**; en navegador muestra **Modo prueba**. A su lado están **Ajustes**, el icono con nombre accesible **Reconectar consola** y **Blackout**. | Comprobar transiciones con grandMA2 real. El icono consulta estado y configuración por IPC; no invoca directamente `ClienteTelnetMA2.conectar()`. La reconexión de red depende del cliente automático. |
-| Grupos y control rápido | Cada tarjeta muestra porcentaje y barra de intensidad, además de un botón Power ampliado. La barra de control de selección tiene niveles rápidos, slider y nueve presets Pool 4 `4.1`–`4.9`; la rueda CIE76 se retiró por simplificación. El slider cambia la vista mientras se arrastra y confirma al soltar el puntero; con teclado confirma al soltar la tecla. | Comparar con el showfile: el estado local puede no reflejar ejecución física. |
-| Escenas y orden | La barra **Escenas** contiene **Anterior**, **Siguiente**, campo **Escena**, **Ir** y **Detener**, con badge **Activa/Detenida** y cue conocido. Enter en el campo ejecuta **Ir**. **Orden de Iluminación** contiene el botón **?** de atajos, el campo de texto y **Hablar**. | Probar teclado, voz y cues en Electron. |
+| Cabecera | Un indicador de conexión muestra **Conectado** tras autenticación Telnet, **Autenticando...** con socket abierto, **Conectando...**, **Reconectando...** o **Sin conexión**; en navegador muestra **Vista navegador**. A su lado están **Reconectar consola** (`ma2:reconectar`), **?**, **Ajustes** y **Blackout**. | Comprobar transiciones con grandMA2 real. El icono invoca `ClienteTelnetMA2.forzarReconexion()` cancelando backoff sin duplicar sockets. |
+| Grupos y control rápido | Cada tarjeta muestra botón Power, porcentaje y barra de intensidad. La barra de control de selección tiene niveles rápidos, slider y nueve presets Pool 4 `4.1`–`4.9`; la rueda CIE76 se retiró por simplificación. El slider cambia la vista mientras se arrastra y confirma al soltar el puntero; con teclado confirma al soltar la tecla. | Comparar con el showfile: el estado local puede no reflejar ejecución física. |
+| Escenas y orden | En la columna derecha, **ESCENAS** contiene selector directo de Executor (`1–210`), `Ir a`, `Fade (s)`, **Anterior**, **Siguiente/Iniciar**, **Detener**, hasta 4 **Accesos Rápidos** y **Guardar** con confirmación y opción `Liberar` (`ClearAll`). **Orden de Iluminación** contiene el campo de texto, **Hablar** y **Ejecutar** (con soporte de Fade, cambio de Executor, Accesos Rápidos y Guardar). | Probar teclado, voz, Fade, Accesos Rápidos, Guardar y cues en Electron. |
 | Actividad y avisos | **Actividad** conserva la bitácora; la fila más reciente tiene un destello neutro de **600 ms** en ambos temas. Las filas exitosas son monocromáticas y las fallas usan un acento rojo sobrio. **Deshacer** está junto a **Todos** y **Liberar**; **Limpiar** permanece en Actividad. Los envíos habituales no generan avisos de éxito. | Revisar apariencia, contraste y lectura de avisos en Electron. |
-| Color y tema | RF-05 conserva los nueve presets configurables Pool 4 `4.1`–`4.9`. La rueda CIE76 no forma parte de la versión actual. **Ajustes** ofrece **Modo Cabina (Oscuro)** y **Modo Día (Gris Suave)**. | El preset es el valor enviado; HEX es solo referencia visual. |
+| Color y tema | RF-05 conserva los nueve presets configurables Pool 4 `4.1`–`4.9`. La rueda CIE76 no forma parte de la versión actual. **Ajustes** ofrece **Modo Cabina (Oscuro)** y **Modo Día (Técnico)**, además de edición de **Accesos Rápidos**. | El preset es el valor enviado; HEX es solo referencia visual. |
 
 Al guardar **Ajustes**, el frontend aplica el catálogo nuevo al traductor y los grupos sin reiniciar. `src/main.ts` persiste la configuración; `ClienteTelnetMA2` reconecta cuando cambian host, puerto, usuario o contraseña. Los cambios de tema, catálogo y opción de voz se reflejan en caliente. No se ha probado visualmente esta secuencia en Electron.
 
@@ -61,18 +61,18 @@ También quedaron registrados, en esa fecha, el descarte de órdenes pendientes 
 | RNF-03-I1 | I | `tests/gestorConfiguracion.test.cjs`: persistencia, respaldo y rechazo de valores inválidos con archivos temporales. | APROBADO | Probar el archivo real de userData en Electron. |
 | RNF-03-U1 | U | `frontend/tests/traductorRF03.test.cjs`: catálogo nuevo aplicado a grupo, preset y HEX. | APROBADO | Verificar guardado desde Ajustes. |
 | RNF-03-I2 | I | `tests/clienteTelnetMA2.test.cjs`: destino y credenciales nuevos, corte y reconexión simulados. | APROBADO | Probar entorno de red real; observar el icono de reconexión. |
-| RNF-03-V1 | V | **Modo Día (Gris Suave)**, **Modo Cabina (Oscuro)**, controles y contraste. | PENDIENTE MANUAL | No hay inspección visual actual en Electron. |
+| RNF-03-V1 | V | **Modo Día (Técnico)**, **Modo Cabina (Oscuro)**, controles y contraste. | PENDIENTE MANUAL | No hay inspección visual actual en Electron. |
 | SEG-U1 | U | Seguridad frontend y operaciones: selección, **Todos**, Deshacer, rangos y payload inválido. | APROBADO | No acredita restauración física. |
 | SEG-I1 | I | Telnet simulado: órdenes pendientes fallan tras corte o cambio de destino. | APROBADO | Observar recuperación visible en Electron. |
 | SEG-F1 | F | Blackout con confirmación, deduplicación y Deshacer en showfile aislado. | PENDIENTE MANUAL | **Nunca ejecutar Blackout sobre una función activa.** |
 | H4-10 | V | Prueba manual de la rueda cromática CIE76. | NO APLICA / RETIRADO | Rueda retirada por simplificación; RF-05 se conserva mediante los nueve presets Pool 4. |
 | ACEPTACIÓN | A | Aprobación del Club de Arte y Cultura. | PENDIENTE MANUAL | No hay acta ni prueba de campo cerrada. |
 
-## Verificación automática del bloque final — 06-12-2026
+## Verificación automática del bloque final — 27-12-2026
 
-`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites** (470 llamadas de aserción contadas en los archivos vigentes). El benchmark secuencial de Telnet simulado sobre loopback midió **2.173 ms de p95 total local** (objetivo local `<100 ms`); no incluye Electron, grandMA2 real ni luminarias.
+`npm.cmd run build`, `npm.cmd --prefix frontend run build`, `npm.cmd test` y `npm.cmd run test:latencia` finalizaron con código 0. `npm test` ejecutó **7/7 suites (561 aserciones estáticas / 810 dinámicas)**. El benchmark secuencial de Telnet simulado sobre loopback midió **0.364 ms de p95 total local** (objetivo local `< 100 ms`); no incluye Electron, grandMA2 real ni luminarias.
 
-La comprobación visual automática reproducible de CLS/desbordes en ambos temas a los tamaños indicados no fue ejecutada/adjuntada en esta sesión y queda pendiente. Se verificaron cero usos de `any` mediante búsqueda en `src/` y `frontend/src/`; la auditoría completa de selectores CSS huérfanos requiere una comprobación reproducible adicional.
+Se verificaron **0 usos de `any`** en `src/` y `frontend/src/` y **0 clases CSS huérfanas** en `frontend/src/styles.css`. La inspección presencial en Electron y la operación física con grandMA2 onPC permanecen pendientes.
 
 ## Riesgos y cierre
 

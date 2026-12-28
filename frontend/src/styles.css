@@ -367,12 +367,21 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   height: 26px;
   padding: 0 9px;
   border-radius: 6px;
   font-size: 0.73rem;
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.estado-consola > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -2328,6 +2337,19 @@ input:focus-visible {
   grid-template-columns: 18px 58px 92px 0.8fr 1.4fr;
 }
 
+.fila-editable-acceso {
+  grid-template-columns: 120px 64px 88px minmax(0, 1fr);
+}
+
+.fila-editable select {
+  padding: 7px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--borde-interactivo);
+  background-color: var(--superficie-input);
+  color: var(--texto-primario);
+  font-size: 0.78rem;
+}
+
 .etiqueta-grupo-modal {
   display: inline-flex;
   align-items: center;
@@ -2646,11 +2668,30 @@ input:focus-visible {
   }
 
   .estado-consola {
-    max-width: 86px;
+    max-width: 96px;
+    padding: 0 6px;
+    font-size: 0.69rem;
   }
 
   .barra-superior .btn-icono-barra {
-    flex: 0 0 32px;
+    flex: 0 0 28px;
+    width: 28px;
+  }
+
+  .barra-superior .divisor-vertical {
+    display: none;
+  }
+
+  .barra-superior .btn-barra-sutil {
+    padding: 0 7px;
+  }
+
+  .barra-superior .btn-blackout {
+    padding: 0 8px;
+    font-size: 0.71rem;
+    max-width: 146px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .accesos-rapidos {
@@ -2731,7 +2772,8 @@ input:focus-visible {
 
   .form-grid,
   .fila-editable,
-  .fila-editable-color {
+  .fila-editable-color,
+  .fila-editable-acceso {
     grid-template-columns: 1fr;
   }
 }

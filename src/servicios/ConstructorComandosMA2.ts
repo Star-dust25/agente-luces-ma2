@@ -95,13 +95,13 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
         return `Goto Cue ${numeroCue} Executor ${executor}${fade}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
       }
       case 'guardar': {
-        const cue = comando.cue !== undefined && comando.cue.trim() !== ''
-          ? ` Cue ${this.sanitizarNumeroCue(comando.cue)}`
-          : '';
+        const tieneCue = comando.cue !== undefined && comando.cue.trim() !== '';
+        const cue = tieneCue ? ` Cue ${this.sanitizarNumeroCue(comando.cue ?? '')}` : '';
+        const flags = tieneCue ? '/merge /noconfirm' : '/noconfirm';
         const liberar = comando.liberarTrasGuardar === true
           ? `${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}ClearAll${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`
           : ConstructorComandosMA2.TERMINADOR_LINEA_MA2;
-        return `Store${cue} Executor ${executor} /merge /noconfirm${liberar}`;
+        return `Store${cue} Executor ${executor} ${flags}${liberar}`;
       }
       default:
         throw new Error(`Acción de cue no válida para GrandMA2: "${comando.accion}".`);

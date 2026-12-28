@@ -153,6 +153,55 @@ try {
   const recuperada = gestorCorrupto.obtenerConfiguracion();
   assert.equal(recuperada.conexion.host, '127.0.0.1');
   assert.equal(recuperada.executorPorDefecto, 1);
+  assert.equal(Array.isArray(recuperada.accesosRapidos), true);
+  assert.equal(recuperada.accesosRapidos.length, 4);
+
+  // 6. Persistencia, normalización y migración de accesosRapidos desde config.json antiguo
+  const rutaVieja = path.join(dirTemporal, 'vieja', 'config.json');
+  fs.mkdirSync(path.dirname(rutaVieja), { recursive: true });
+  const configSinAccesos = structuredClone(CONFIGURACION_SISTEMA_POR_DEFECTO);
+  delete configSinAccesos.accesosRapidos;
+  fs.writeFileSync(rutaVieja, JSON.stringify(configSinAccesos, null, 2), 'utf8');
+
+  const gestorMigracion = new GestorConfiguracion(rutaVieja);
+  const migrada = gestorMigracion.obtenerConfiguracion();
+  assert.equal(Array.isArray(migrada.accesosRapidos), true);
+  assert.equal(migrada.accesosRapidos.length, 4);
+  assert.equal(migrada.accesosRapidos[0].id, 'luz-sala');
+
+  const conAccesosEditados = {
+    ...structuredClone(migrada),
+    accesosRapidos: [
+      { id: 'sala', nombre: '  Sala Principal ', alias: ['Salón', 'SALON', 'luz sala'], executor: 25, accion: 'on' },
+      { id: 'aplausos', nombre: 'Aplausos', alias: ['aplausos'], executor: 105, accion: 'go' },
+    ],
+  };
+  const guardadaAccesos = gestorMigracion.guardarConfiguracion(conAccesosEditados);
+  assert.equal(guardadaAccesos.accesosRapidos.length, 2);
+  assert.equal(guardadaAccesos.accesosRapidos[0].nombre, 'Sala Principal');
+  assert.deepEqual(guardadaAccesos.accesosRapidos[0].alias, ['salon', 'luz sala']);
+  assert.equal(guardadaAccesos.accesosRapidos[0].executor, 25);
+  assert.equal(guardadaAccesos.accesosRapidos[0].accion, 'on');
+
+  const recargadaAccesos = new GestorConfiguracion(rutaVieja).obtenerConfiguracion();
+  assert.equal(recargadaAccesos.accesosRapidos.length, 2);
+  assert.equal(recargadaAccesos.accesosRapidos[1].executor, 105);
+
+  // Rechaza accesosRapidos inválidos (executor > 210 o acción desconocida)
+  assert.equal(
+    esConfiguracionSistemaValida({
+      ...structuredClone(migrada),
+      accesosRapidos: [{ id: 'x', nombre: 'X', alias: ['x'], executor: 211, accion: 'toggle' }],
+    }),
+    false
+  );
+  assert.equal(
+    esConfiguracionSistemaValida({
+      ...structuredClone(migrada),
+      accesosRapidos: [{ id: 'x', nombre: 'X', alias: ['x'], executor: 10, accion: 'borrar' }],
+    }),
+    false
+  );
 
   console.log('Todos los casos de GestorConfiguracion (RNF-03) pasaron exitosamente.');
 } finally {

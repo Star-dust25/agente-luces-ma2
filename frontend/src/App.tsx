@@ -184,6 +184,22 @@ function posicionarMenu(x: number, y: number): { left: number; top: number } {
 }
 
 function construirSintaxisDesdePayload(payload: ComandoLuces): string {
+  const sufijoFade =
+    payload.fadeSegundos !== undefined ? ` Fade ${payload.fadeSegundos}` : '';
+
+  if (payload.tipo === 'executor') {
+    const exec = payload.executor ?? payload.grupo;
+    const verbo =
+      payload.accion === 'on'
+        ? 'On'
+        : payload.accion === 'off'
+          ? 'Off'
+          : payload.accion === 'go'
+            ? 'Go'
+            : 'Toggle';
+    return `${verbo} Executor ${exec}`;
+  }
+
   if (payload.tipo === 'cue') {
     const exec = payload.executor ?? payload.grupo;
     switch (payload.accion) {
@@ -194,7 +210,14 @@ function construirSintaxisDesdePayload(payload: ComandoLuces): string {
       case 'detener':
         return `Off Executor ${exec}`;
       case 'ir_cue':
-        return `Goto Cue ${payload.valor} Executor ${exec}`;
+        return `Goto Cue ${payload.valor} Executor ${exec}${sufijoFade}`;
+      case 'guardar': {
+        const tieneCue = payload.cue !== undefined && payload.cue.trim().length > 0;
+        const base = tieneCue
+          ? `Store Cue ${payload.cue?.trim()} Executor ${exec} /merge /noconfirm`
+          : `Store Executor ${exec} /noconfirm`;
+        return payload.liberarTrasGuardar === true ? `${base} · ClearAll` : base;
+      }
       default:
         return `Go Executor ${exec}`;
     }
@@ -211,7 +234,7 @@ function construirSintaxisDesdePayload(payload: ComandoLuces): string {
     return `Group ${payload.grupo} At Preset ${preset}`;
   }
   const nivel = payload.accion === 'apagar' ? '0' : payload.valor;
-  return `Group ${payload.grupo} At ${nivel}`;
+  return `Group ${payload.grupo} At ${nivel}${sufijoFade}`;
 }
 
 export default function App() {
@@ -357,6 +380,7 @@ export default function App() {
     TraductorLuces.configurarCatalogoDinamico({
       grupos: config.grupos,
       colores: config.colores,
+      accesosRapidos: config.accesosRapidos,
       executorPorDefecto: config.executorPorDefecto,
     });
     setGrupos((prev) => crearMapaGruposDesdeConfig(config, prev));
@@ -576,7 +600,22 @@ export default function App() {
 
   const actualizarEstadoGrupoLocal = useCallback(
     (payload: ComandoLuces, color?: DefinicionColorMA2) => {
+      if (payload.tipo === 'executor') {
+        return;
+      }
+
       if (payload.tipo === 'cue') {
+        if (payload.accion === 'guardar') {
+          if (payload.liberarTrasGuardar === true) {
+            setGrupos((prev) => {
+              const copia = restablecerEstadoManualGrupos(prev);
+              gruposRef.current = copia;
+              return copia;
+            });
+            setValorSlider(0);
+          }
+          return;
+        }
         setEstadoEscena((actual) => actualizarEstadoEscena(actual, payload));
         return;
       }
@@ -786,6 +825,29 @@ export default function App() {
   const ejecutarOrdenDesdeTexto = useCallback(
     async (textoAProcesar: string) => {
       const res = TraductorLuces.interpretarOrden(textoAProcesar);
+      if (res.exito && res.nuevoExecutorActivo !== undefined) {
+        const nuevoExec = res.nuevoExecutorActivo;
+        setExecutorActivo(nuevoExec);
+        TraductorLuces.configurarCatalogoDinamico({ executorPorDefecto: nuevoExec });
+        registrarLog({
+          nivel: 'info',
+          titulo: `Executor activo cambiado a Exec ${nuevoExec}`,
+          detalleEntrega: 'Selector de ESCENAS actualizado localmente.',
+          sintaxisMA2: `Exec ${nuevoExec}`,
+          comandosPayload: [],
+          textoOriginal: res.textoOriginal,
+        });
+        if (res.textoOriginal.length > 0) {
+          setHistorialOrdenes((prev) =>
+            prev[0] === res.textoOriginal ? prev : [res.textoOriginal, ...prev.slice(0, 24)]
+          );
+          setIndiceHistorial(-1);
+          setBorradorTemporal('');
+          setSugerenciasOcultas(true);
+        }
+        return;
+      }
+
       if (!res.exito || res.comandosPayload.length === 0) {
         const msg = res.mensajeError ?? 'No se pudo interpretar la instrucción.';
         lanzarAviso('advertencia', msg);
@@ -1436,9 +1498,26 @@ export default function App() {
         atajosRef={atajosRef}
         alAlternarAtajos={setAtajosAbiertos}
         alReconectar={() => {
-          if (window.api !== undefined) {
-            void window.api.reconectarConsola();
-          }
+          void (async () => {
+            if (window.api === undefined) {
+              setEstadoConexion('SIN_PUENTE_WEB');
+              return;
+            }
+            setSincronizando(true);
+            try {
+              const nuevoEstado = await window.api.reconectarConsola();
+              setEstadoConexion(nuevoEstado);
+              if (nuevoEstado === 'DESCONECTADO' || nuevoEstado === 'ERROR') {
+                lanzarAviso('error', 'Sin conexión Telnet con GrandMA2');
+              } else if (nuevoEstado === 'CONECTANDO' || nuevoEstado === 'RECONECTANDO') {
+                lanzarAviso('info', 'Reintentando conexión TCP con GrandMA2...');
+              }
+            } catch {
+              lanzarAviso('error', 'No se pudo iniciar la reconexión con la consola');
+            } finally {
+              setSincronizando(false);
+            }
+          })();
         }}
         alAbrirAjustes={() => setModalAjustesAbierto(true)}
         alAccionarBlackout={manejarBlackout}
@@ -1504,7 +1583,10 @@ export default function App() {
 
         <ColumnaDerechaConsola
           executorPorDefecto={executorActivo}
-          alCambiarExecutor={(valor) => setExecutorActivo(valor)}
+          alCambiarExecutor={(valor) => {
+            setExecutorActivo(valor);
+            TraductorLuces.configurarCatalogoDinamico({ executorPorDefecto: valor });
+          }}
           accesosRapidos={configuracion.accesosRapidos ?? []}
           alEjecutarAccesoRapido={(acceso) => void ejecutarAccesoRapido(acceso)}
           alGuardarEscena={(liberar) => void guardarEscena(liberar)}
