@@ -868,6 +868,10 @@ export default function App() {
 
       const resultado = await window.api.transcribirAudio(muestras16k);
       if (!resultado.exito || resultado.texto.trim().length === 0) {
+        console.warn('[Reconocimiento de voz] Audio sin transcripción utilizable.', {
+          textoReconocido: resultado.texto,
+          mensaje: resultado.mensaje,
+        });
         setErrorVozReciente(resultado.mensaje);
         lanzarAviso('advertencia', resultado.mensaje);
         registrarLog({
@@ -882,12 +886,38 @@ export default function App() {
       }
 
       const textoTranscrito = resultado.texto.trim();
-      setErrorVozReciente(null);
+      const interpretacionVoz = TraductorLuces.interpretarOrden(textoTranscrito);
+      console.info('[Reconocimiento de voz]', {
+        textoReconocido: textoTranscrito,
+        confianzaCoincidenciaDiccionario: `${interpretacionVoz.confianzaCoincidencia ?? 100}%`,
+        confianzaASR: 'No disponible: Whisper no entrega una puntuación de confianza.',
+        correccionesDiccionario: interpretacionVoz.correccionesDiccionario ?? [],
+        comandoDiccionario: interpretacionVoz.exito
+          ? {
+              resumen: interpretacionVoz.resumenesComandos,
+              sintaxisMA2: interpretacionVoz.sintaxisListaMA2,
+            }
+          : 'Ninguno',
+      });
+      const interpretacionIncompleta =
+        !interpretacionVoz.exito || interpretacionVoz.comandosPayload.length === 0;
+      if (interpretacionIncompleta) {
+        const mensaje = 'La transcripción no se pudo resolver como una orden única; puede estar cortada o ser ambigua. Revísala y complétala antes de ejecutarla.';
+        console.warn('[Reconocimiento de voz] Texto reconocido sin comando completo.', {
+          textoReconocido: textoTranscrito,
+          textoNormalizado: interpretacionVoz.textoNormalizado,
+          mensajeError: interpretacionVoz.mensajeError,
+        });
+        setErrorVozReciente(mensaje);
+        lanzarAviso('advertencia', mensaje);
+      } else {
+        setErrorVozReciente(null);
+      }
       setOrden(textoTranscrito);
       setSugerenciasOcultas(true);
       inputRef.current?.focus();
 
-      if (configuracionRef.current.interfaz.autoEjecutarVoz) {
+      if (configuracionRef.current.interfaz.autoEjecutarVoz && !interpretacionIncompleta) {
         await ejecutarOrdenDesdeTexto(textoTranscrito);
       }
     } catch (error: unknown) {

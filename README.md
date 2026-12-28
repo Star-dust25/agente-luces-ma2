@@ -9,7 +9,7 @@ El software construye comandos grandMA2 y los entrega por Telnet. Una entrega co
 | Área | Función disponible |
 | --- | --- |
 | Órdenes en español | El traductor interpreta intensidades, colores del catálogo y acciones de escena. Muestra una vista previa y rechaza órdenes ambiguas, contradictorias o inválidas antes del envío. Admite órdenes compuestas para los casos previstos por el traductor. |
-| Voz local | El botón **Hablar** captura audio, lo remuestrea a PCM mono de 16 kHz y solicita transcripción en español a Whisper Tiny dentro de Electron. Con la autoejecución desactivada, deja el texto en **Orden de Iluminación** para revisarlo y enviarlo con Enter o **Ejecutar**. |
+| Voz local | El botón **Hablar** captura audio, lo remuestrea a PCM mono de 16 kHz y solicita transcripción en español a Whisper Tiny dentro de Electron. El traductor normaliza la frase y tolera errores de hasta dos letras en términos del diccionario, sin resolver coincidencias ambiguas. Con la autoejecución desactivada, deja el texto en **Orden de Iluminación** para revisarlo y enviarlo con Enter o **Ejecutar**. |
 | Grupos e intensidad | Clic selecciona un grupo; Ctrl+Clic permite varios; **Todos** selecciona el catálogo completo. Cada tarjeta muestra color, porcentaje y barra de nivel. Hay botones de **0%, 25%, 50%, 75% y 100%** y un slider que confirma el valor al soltarlo. |
 | Color | Los nueve botones-lente envían los presets configurados Pool 4 `4.1`–`4.9` a la selección (RF-05). La rueda CIE76 se retiró por simplificación; el color visible sigue siendo una referencia visual y el comando envía el preset. |
 | Escenas | La barra **Escenas** incluye **Anterior**, **Siguiente**, campo **Escena** con **Ir** y **Detener**. Muestra el estado **Activa** o **Detenida**, y el cue cuando se conoce. Usa el executor configurado en **Ajustes**. |
@@ -38,7 +38,7 @@ flowchart LR
     ASR <--> CACHE["userData/cache-modelos-voz"]
 ```
 
-La rama de audio usa `ma2:transcribir-audio` para enviar las muestras al servicio local y `ma2:progreso-voz` para mostrar el avance durante **Transcribiendo...**. Whisper devuelve texto, que vuelve al traductor y a la validación de la interfaz. La configuración viaja por IPC al gestor de configuración; no se envía como comando de iluminación.
+La rama de audio usa `ma2:transcribir-audio` para enviar las muestras al servicio local y `ma2:progreso-voz` para mostrar el avance durante **Transcribiendo...**. Whisper devuelve texto, que vuelve al traductor y a la validación de la interfaz. La consola del renderer registra la transcripción literal, las correcciones y la confianza de coincidencia con el diccionario; Whisper no proporciona una puntuación de confianza ASR. La configuración viaja por IPC al gestor de configuración; no se envía como comando de iluminación.
 
 ### Comandos grandMA2 generados
 

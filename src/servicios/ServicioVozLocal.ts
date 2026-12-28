@@ -16,8 +16,10 @@ export interface IServicioVozLocal {
   transcribirAudioPCM(datosAudio: unknown): Promise<ResultadoTranscripcionVoz>;
 }
 
-const UMBRAL_SILENCIO_RMS = 0.004;
+const UMBRAL_SILENCIO_RMS = 0.0008;
 const MINIMO_MUESTRAS_AUDIO = 4000;
+const MUESTRAS_POR_BLOQUE_VOZ = 320;
+const MARGEN_SILENCIO_MUESTRAS = 3200;
 const MODELO_ASR_POR_DEFECTO = 'Xenova/whisper-tiny';
 const TAREA_ASR = 'automatic-speech-recognition';
 const DTYPE_ASR = 'q8';
@@ -183,6 +185,34 @@ export function calcularNivelRMS(muestras: Float32Array): number {
 }
 
 /**
+ * Recorta solo el silencio exterior, conservando 200 ms antes y después de la voz.
+ */
+export function recortarSilencioExterior(muestras: Float32Array): Float32Array | null {
+  let primerBloqueVoz = -1;
+  let ultimoBloqueVoz = -1;
+  let bloquesActivos = 0;
+
+  for (let inicio = 0; inicio < muestras.length; inicio += MUESTRAS_POR_BLOQUE_VOZ) {
+    const fin = Math.min(inicio + MUESTRAS_POR_BLOQUE_VOZ, muestras.length);
+    if (calcularNivelRMS(muestras.subarray(inicio, fin)) >= UMBRAL_SILENCIO_RMS) {
+      if (primerBloqueVoz === -1) {
+        primerBloqueVoz = inicio;
+      }
+      ultimoBloqueVoz = fin;
+      bloquesActivos += 1;
+    }
+  }
+
+  if (primerBloqueVoz === -1 || bloquesActivos < 2) {
+    return null;
+  }
+
+  const inicioRecorte = Math.max(0, primerBloqueVoz - MARGEN_SILENCIO_MUESTRAS);
+  const finRecorte = Math.min(muestras.length, ultimoBloqueVoz + MARGEN_SILENCIO_MUESTRAS);
+  return new Float32Array(muestras.subarray(inicioRecorte, finRecorte));
+}
+
+/**
  * Normaliza la ganancia de la señal PCM al pico objetivo (0.95) para mejorar precisión ASR.
  */
 export function normalizarAudioPCM(muestras: Float32Array): Float32Array {
@@ -202,7 +232,7 @@ export function normalizarAudioPCM(muestras: Float32Array): Float32Array {
     return resultado;
   }
 
-  const factorEscala = Math.min(12, 0.95 / picoMaximo);
+  const factorEscala = Math.min(24, 0.95 / picoMaximo);
   for (let i = 0; i < resultado.length; i += 1) {
     resultado[i] = resultado[i] * factorEscala;
   }
@@ -294,24 +324,47 @@ export class ServicioVozLocal implements IServicioVozLocal {
       return {
         exito: false,
         texto: '',
-        mensaje: 'Grabación demasiado corta. Mantén presionado al menos medio segundo al hablar.',
+        mensaje: 'Grabación demasiado corta. Mantén Hablar durante toda la frase y al menos 250 ms.',
         duracionMs: Date.now() - inicioMs,
         estadoModelo: 'LISTO',
       };
     }
 
-    const nivelRms = calcularNivelRMS(muestras);
-    if (nivelRms < UMBRAL_SILENCIO_RMS) {
+    const nivelRmsEntrada = calcularNivelRMS(muestras);
+    const muestrasConVoz = recortarSilencioExterior(muestras);
+    if (muestrasConVoz === null) {
+      console.warn('[ServicioVozLocal] Audio sin segmentos de voz detectables; no se reintentará con la misma señal.', {
+        nivelRmsEntrada: Number(nivelRmsEntrada.toFixed(6)),
+        umbralRms: UMBRAL_SILENCIO_RMS,
+        muestras: muestras.length,
+      });
       return {
         exito: false,
         texto: '',
-        mensaje: 'No se detectó voz suficiente en el micrófono.',
+        mensaje: 'No se detectó voz suficiente: el audio llegó muy bajo o contiene solo silencio. Acércate al micrófono, habla con voz audible y vuelve a intentarlo.',
         duracionMs: Date.now() - inicioMs,
         estadoModelo: 'LISTO',
       };
     }
 
-    const muestrasNormalizadas = normalizarAudioPCM(muestras);
+    if (muestrasConVoz.length < MINIMO_MUESTRAS_AUDIO) {
+      return {
+        exito: false,
+        texto: '',
+        mensaje: 'La voz duró muy poco para transcribirla. Mantén Hablar durante toda la frase y vuelve a intentarlo.',
+        duracionMs: Date.now() - inicioMs,
+        estadoModelo: 'LISTO',
+      };
+    }
+
+    const nivelRmsVoz = calcularNivelRMS(muestrasConVoz);
+    console.info('[ServicioVozLocal] Audio preparado para Whisper.', {
+      muestrasEntrada: muestras.length,
+      muestrasVoz: muestrasConVoz.length,
+      nivelRmsEntrada: Number(nivelRmsEntrada.toFixed(6)),
+      nivelRmsVoz: Number(nivelRmsVoz.toFixed(6)),
+    });
+    const muestrasNormalizadas = normalizarAudioPCM(muestrasConVoz);
 
     try {
       let transcriptor = await this.obtenerTranscriptor();
@@ -343,8 +396,14 @@ export class ServicioVozLocal implements IServicioVozLocal {
       const textoBruto =
         typeof resultado === 'string' ? resultado : typeof resultado?.text === 'string' ? resultado.text : '';
       const textoLimpio = limpiarTextoTranscrito(textoBruto);
+      console.info('[ServicioVozLocal] Texto devuelto por Whisper.', {
+        textoReconocido: textoBruto,
+        textoLimpio,
+        nivelRmsVoz: Number(nivelRmsVoz.toFixed(6)),
+      });
 
       if (textoLimpio.length === 0) {
+        console.warn('[ServicioVozLocal] Whisper devolvió texto vacío; no se reintentará la misma transcripción.');
         return {
           exito: false,
           texto: '',
