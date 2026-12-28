@@ -10,13 +10,19 @@ export type TipoAccionLuz =
   | 'anterior'
   | 'ir_cue'
   | 'detener'
+  | 'iniciar'
+  | 'toggle'
+  | 'on'
+  | 'off'
+  | 'go'
+  | 'guardar'
   | 'seleccionar'
   | 'liberar';
 
 /**
  * Tipos de parámetros controlables definidos en el acuerdo de interfaz IPC.
  */
-export type TipoParametroLuz = 'intensidad' | 'color' | 'cue' | 'programador';
+export type TipoParametroLuz = 'intensidad' | 'color' | 'cue' | 'programador' | 'executor';
 
 /**
  * Contrato de carga útil JSON enviado por el frontend mediante IPC.
@@ -27,6 +33,9 @@ export interface ComandoLuces {
   readonly valor: string;
   readonly tipo: TipoParametroLuz;
   readonly executor?: string;
+  readonly fadeSegundos?: number;
+  readonly cue?: string;
+  readonly liberarTrasGuardar?: boolean;
 }
 
 /**
@@ -110,6 +119,14 @@ export interface ConfiguracionInterfazMA2 {
   readonly autoEjecutarVoz: boolean;
 }
 
+export interface AccesoRapidoMA2 {
+  readonly id: string;
+  readonly nombre: string;
+  readonly alias: readonly string[];
+  readonly executor: number;
+  readonly accion: 'toggle' | 'on' | 'off' | 'go';
+}
+
 /**
  * Estructura completa del archivo de configuración externa config.json (RNF-03).
  */
@@ -119,6 +136,7 @@ export interface ConfiguracionSistemaMA2 {
   readonly grupos: readonly ConfiguracionGrupoMA2[];
   readonly colores: readonly ConfiguracionColorMA2[];
   readonly interfaz: ConfiguracionInterfazMA2;
+  readonly accesosRapidos?: readonly AccesoRapidoMA2[];
 }
 
 /**
@@ -152,6 +170,7 @@ const ACCIONES_CUE: ReadonlySet<string> = new Set<TipoAccionLuz>([
   'anterior',
   'ir_cue',
   'detener',
+  'guardar',
 ]);
 
 const TIPOS_PARAMETRO_PERMITIDOS: ReadonlySet<string> = new Set<TipoParametroLuz>([
@@ -159,6 +178,7 @@ const TIPOS_PARAMETRO_PERMITIDOS: ReadonlySet<string> = new Set<TipoParametroLuz
   'color',
   'cue',
   'programador',
+  'executor',
 ]);
 
 const EXPRESION_GRUPO_MA2 = /^\d+(?:\s*(?:thru|\+|-)\s*\d+)*$/i;
@@ -242,7 +262,19 @@ function esExecutorValido(valor: unknown): valor is string {
   if (typeof valor !== 'string') {
     return false;
   }
-  return EXPRESION_EXECUTOR_VALIDO.test(valor.trim());
+  const limpio = valor.trim();
+  const numero = Number(limpio);
+  return EXPRESION_EXECUTOR_VALIDO.test(limpio) && Number.isInteger(numero) && numero >= 1 && numero <= 210;
+}
+
+function esFadeValido(valor: unknown): boolean {
+  return (
+    typeof valor === 'number' &&
+    Number.isFinite(valor) &&
+    valor >= 0 &&
+    valor <= 60 &&
+    Math.abs(valor * 10 - Math.round(valor * 10)) <= 0.000001
+  );
 }
 
 function esNumeroCueValido(valor: unknown): valor is string {
@@ -270,6 +302,7 @@ export function esComandoLucesValido(cargaUtil: unknown): cargaUtil is ComandoLu
   const valor = cargaUtil['valor'];
   const tipo = cargaUtil['tipo'];
   const executor = cargaUtil['executor'];
+  const fade = cargaUtil['fadeSegundos'];
 
   if (typeof accion !== 'string' || !esTipoParametroLuzValido(tipo)) {
     return false;
@@ -279,7 +312,8 @@ export function esComandoLucesValido(cargaUtil: unknown): cargaUtil is ComandoLu
     return (
       ACCIONES_INTENSIDAD.has(accion) &&
       esGrupoMA2Valido(grupo) &&
-      esValorIntensidadValido(valor)
+      esValorIntensidadValido(valor) &&
+      (fade === undefined || esFadeValido(fade))
     );
   }
 
@@ -317,8 +351,21 @@ export function esComandoLucesValido(cargaUtil: unknown): cargaUtil is ComandoLu
     return false;
   }
 
+  if (tipo === 'executor') {
+    const candidato = executor !== undefined ? executor : grupo;
+    return (
+      esExecutorValido(candidato) &&
+      (accion === 'toggle' || accion === 'on' || accion === 'off' || accion === 'go')
+    );
+  }
+
   // Validación estricta para tipo === 'cue' (RF-07)
-  if (!ACCIONES_CUE.has(accion) || typeof valor !== 'string' || EXPRESION_CONTROL_TELNET.test(valor)) {
+  if (
+    !ACCIONES_CUE.has(accion) ||
+    typeof valor !== 'string' ||
+    EXPRESION_CONTROL_TELNET.test(valor) ||
+    (fade !== undefined && !esFadeValido(fade))
+  ) {
     return false;
   }
 
@@ -329,6 +376,11 @@ export function esComandoLucesValido(cargaUtil: unknown): cargaUtil is ComandoLu
 
   if (accion === 'ir_cue') {
     return esNumeroCueValido(valor);
+  }
+
+  if (accion === 'guardar') {
+    const cue = cargaUtil['cue'];
+    return cue === undefined || (typeof cue === 'string' && esNumeroCueValido(cue));
   }
 
   return true;
@@ -410,7 +462,7 @@ export function esConfiguracionSistemaValida(valor: unknown): valor is Configura
     typeof executor === 'number' &&
     Number.isInteger(executor) &&
     executor >= 1 &&
-    executor <= 999;
+    executor <= 210;
 
   const gruposValidos =
     Array.isArray(grupos) && grupos.length > 0 && grupos.every(esGrupoConfigValido);

@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowElbowDownLeft,
   Broom,
@@ -8,7 +9,7 @@ import {
   SkipBack,
   Stop,
 } from '@phosphor-icons/react';
-import type { ComandoLuces } from '../tipos/ipc';
+import type { AccesoRapidoMA2, ComandoLuces } from '../tipos/ipc';
 import type { EstadoEscenaCabina } from '../servicios/operacionesCabina';
 
 export type NivelLogCabina = 'info' | 'exito' | 'advertencia' | 'error';
@@ -26,6 +27,10 @@ export interface RegistroLogCabina {
 
 interface PropiedadesColumnaDerecha {
   readonly executorPorDefecto: number;
+  readonly alCambiarExecutor: (executor: number) => void;
+  readonly accesosRapidos: readonly AccesoRapidoMA2[];
+  readonly alEjecutarAccesoRapido: (acceso: AccesoRapidoMA2) => void;
+  readonly alGuardarEscena: (liberar: boolean) => void;
   readonly cueNumeroInput: string;
   readonly estadoEscena: EstadoEscenaCabina;
   readonly logs: readonly RegistroLogCabina[];
@@ -37,6 +42,10 @@ interface PropiedadesColumnaDerecha {
 
 export function ColumnaDerechaConsola({
   executorPorDefecto,
+  alCambiarExecutor,
+  accesosRapidos,
+  alEjecutarAccesoRapido,
+  alGuardarEscena,
   cueNumeroInput,
   estadoEscena,
   logs,
@@ -45,6 +54,13 @@ export function ColumnaDerechaConsola({
   alLimpiarLogs,
   alAbrirMenuLog,
 }: PropiedadesColumnaDerecha) {
+  const [confirmandoGuardar, setConfirmandoGuardar] = useState(false);
+  const [liberarTrasGuardar, setLiberarTrasGuardar] = useState(true);
+  useEffect(() => {
+    if (!confirmandoGuardar) return;
+    const temporizador = window.setTimeout(() => setConfirmandoGuardar(false), 3500);
+    return () => window.clearTimeout(temporizador);
+  }, [confirmandoGuardar]);
   return (
     <aside className="columna-derecha">
       {/* Módulo Superior: Escenas (Transporte Hardware Compacto) */}
@@ -54,7 +70,22 @@ export function ColumnaDerechaConsola({
             <span className="titulo-seccion" title={`Executor activo: ${executorPorDefecto}`}>
               ESCENAS
             </span>
-            <span className="etiqueta-executor">Exec {executorPorDefecto}</span>
+            <label className="etiqueta-executor">
+              Exec
+              <input
+                type="number"
+                min={1}
+                max={210}
+                value={executorPorDefecto}
+                onChange={(evento) => {
+                  const valor = Number(evento.target.value);
+                  if (Number.isInteger(valor) && valor >= 1 && valor <= 210) {
+                    alCambiarExecutor(valor);
+                  }
+                }}
+                aria-label="Executor activo"
+              />
+            </label>
             <span
               className={`estado-escena estado-escena-${estadoEscena.estado}`}
               role="status"
@@ -138,6 +169,28 @@ export function ColumnaDerechaConsola({
             <Stop size={13} weight="duotone" aria-hidden="true" />
             <span>Detener</span>
           </button>
+        </div>
+        {accesosRapidos.length > 0 && (
+          <div className="accesos-rapidos" aria-label="Accesos rápidos de cabina">
+            {accesosRapidos.slice(0, 4).map((acceso) => (
+              <button type="button" key={acceso.id} onClick={() => alEjecutarAccesoRapido(acceso)}>
+                {acceso.nombre}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="guardar-escena">
+          <label>
+            <input type="checkbox" checked={liberarTrasGuardar} onChange={(evento) => setLiberarTrasGuardar(evento.target.checked)} />
+            Liberar
+          </label>
+          {confirmandoGuardar ? (
+            <button type="button" onClick={() => { alGuardarEscena(liberarTrasGuardar); setConfirmandoGuardar(false); }}>
+              Confirmar Guardar
+            </button>
+          ) : (
+            <button type="button" onClick={() => setConfirmandoGuardar(true)}>Guardar</button>
+          )}
         </div>
       </section>
 

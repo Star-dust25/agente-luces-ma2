@@ -26,6 +26,7 @@ export interface ApiPuenteMA2 {
   readonly transcribirAudio: (
     muestrasPCM16k: Float32Array
   ) => Promise<ResultadoTranscripcionVoz>;
+  readonly reconectarConsola: () => Promise<EstadoConexionMA2>;
 }
 
 declare global {
@@ -71,6 +72,9 @@ const puenteApi: ApiPuenteMA2 = {
   },
   transcribirAudio: (muestrasPCM16k: Float32Array): Promise<ResultadoTranscripcionVoz> => {
     return ipcRenderer.invoke('ma2:transcribir-audio', muestrasPCM16k);
+  },
+  reconectarConsola: (): Promise<EstadoConexionMA2> => {
+    return ipcRenderer.invoke('ma2:reconectar');
   },
 };
 

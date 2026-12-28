@@ -41,6 +41,7 @@ export const CANALES_IPC = {
   GUARDAR_CONFIG: 'ma2:guardar-config',
   TRANSCRIBIR_AUDIO: 'ma2:transcribir-audio',
   PROGRESO_VOZ: 'ma2:progreso-voz',
+  RECONECTAR: 'ma2:reconectar',
 } as const;
 
 /**
@@ -151,6 +152,11 @@ class ControladorPrincipalMA2 {
     );
 
     ipcMain.handle(CANALES_IPC.OBTENER_ESTADO, (): EstadoConexionMA2 => {
+      return this.clienteTelnet.obtenerEstado();
+    });
+
+    ipcMain.handle(CANALES_IPC.RECONECTAR, (): EstadoConexionMA2 => {
+      this.clienteTelnet.forzarReconexion();
       return this.clienteTelnet.obtenerEstado();
     });
 

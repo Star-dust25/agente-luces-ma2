@@ -36,6 +36,8 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
         return this.construirComandoCue(comando);
       case 'programador':
         return this.construirComandoProgramador(comando);
+      case 'executor':
+        return this.construirComandoExecutor(comando);
       default: {
         const tipoNoSoportado: never = comando.tipo;
         throw new Error(`Tipo de parámetro no soportado para GrandMA2: ${String(tipoNoSoportado)}`);
@@ -59,8 +61,8 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
   private construirComandoIntensidad(comando: ComandoLuces): string {
     const grupoNormalizado = this.sanitizarGrupo(comando.grupo);
     const intensidadResuelta = this.resolverValorIntensidad(comando.accion, comando.valor);
-
-    return `Group ${grupoNormalizado} At ${intensidadResuelta}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+    const fade = comando.fadeSegundos === undefined ? '' : ` Fade ${this.sanitizarFade(comando.fadeSegundos)}`;
+    return `Group ${grupoNormalizado} At ${intensidadResuelta}${fade}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
   }
 
   /**
@@ -89,11 +91,50 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
         return `Off Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
       case 'ir_cue': {
         const numeroCue = this.sanitizarNumeroCue(comando.valor);
-        return `Goto Cue ${numeroCue} Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+        const fade = comando.fadeSegundos === undefined ? '' : ` Fade ${this.sanitizarFade(comando.fadeSegundos)}`;
+        return `Goto Cue ${numeroCue} Executor ${executor}${fade}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+      }
+      case 'guardar': {
+        const cue = comando.cue !== undefined && comando.cue.trim() !== ''
+          ? ` Cue ${this.sanitizarNumeroCue(comando.cue)}`
+          : '';
+        const liberar = comando.liberarTrasGuardar === true
+          ? `${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}ClearAll${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`
+          : ConstructorComandosMA2.TERMINADOR_LINEA_MA2;
+        return `Store${cue} Executor ${executor} /merge /noconfirm${liberar}`;
       }
       default:
         throw new Error(`Acción de cue no válida para GrandMA2: "${comando.accion}".`);
     }
+  }
+
+  private construirComandoExecutor(comando: ComandoLuces): string {
+    const executor = this.sanitizarExecutor(comando.executor ?? comando.grupo);
+    switch (comando.accion) {
+      case 'toggle':
+        return `Toggle Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+      case 'on':
+        return `On Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+      case 'off':
+        return `Off Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+      case 'go':
+        return `Go Executor ${executor}${ConstructorComandosMA2.TERMINADOR_LINEA_MA2}`;
+      default:
+        throw new Error(`Acción de executor no válida: "${comando.accion}".`);
+    }
+  }
+
+  private sanitizarFade(valor: number): string {
+    if (
+      typeof valor !== 'number' ||
+      !Number.isFinite(valor) ||
+      valor < 0 ||
+      valor > 60 ||
+      Math.abs(valor * 10 - Math.round(valor * 10)) > 0.000001
+    ) {
+      throw new Error('Fade debe ser un número de 0 a 60 con máximo una decimal.');
+    }
+    return String(Math.round(valor * 10) / 10);
   }
 
   /**
@@ -176,9 +217,10 @@ export class ConstructorComandosMA2 implements IConstructorComandosMA2 {
     }
 
     const limpio = executorTexto.trim();
-    if (!ConstructorComandosMA2.EXPRESION_EXECUTOR_VALIDO.test(limpio)) {
+    const numero = Number(limpio);
+    if (!ConstructorComandosMA2.EXPRESION_EXECUTOR_VALIDO.test(limpio) || !Number.isInteger(numero) || numero < 1 || numero > 210) {
       throw new Error(
-        `El executor "${executorTexto}" no es válido. Debe ser un entero entre 1 y 999.`
+        `El executor "${executorTexto}" no es válido. Debe ser un entero entre 1 y 210.`
       );
     }
     return limpio;

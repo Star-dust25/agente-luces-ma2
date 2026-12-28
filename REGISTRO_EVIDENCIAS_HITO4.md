@@ -4,6 +4,10 @@ Fecha de inicio: 2026-11-22
 Rama verificada: `feature/ui-y-diccionario`  
 Version del instalador: 1.0.0
 
+## Pendientes presenciales
+
+H4-04 y H4-07 a H4-15 permanecen pendientes de ejecucion por Diego contra grandMA2 onPC con el nuevo instalador. No se marcan aprobados por pruebas locales o empaquetado.
+
 ## Reglas de registro
 
 - **APROBADO** solo con evidencia observada para el alcance indicado.

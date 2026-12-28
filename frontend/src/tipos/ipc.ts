@@ -10,13 +10,19 @@ export type TipoAccionLuz =
   | 'anterior'
   | 'ir_cue'
   | 'detener'
+  | 'iniciar'
+  | 'toggle'
+  | 'on'
+  | 'off'
+  | 'go'
+  | 'guardar'
   | 'seleccionar'
   | 'liberar';
 
 /**
  * Parámetros de control soportados por GrandMA2.
  */
-export type TipoParametroLuz = 'intensidad' | 'color' | 'cue' | 'programador';
+export type TipoParametroLuz = 'intensidad' | 'color' | 'cue' | 'programador' | 'executor';
 
 /**
  * Contrato JSON de comandos enviados al proceso principal por IPC.
@@ -27,6 +33,9 @@ export interface ComandoLuces {
   readonly valor: string;
   readonly tipo: TipoParametroLuz;
   readonly executor?: string;
+  readonly fadeSegundos?: number;
+  readonly cue?: string;
+  readonly liberarTrasGuardar?: boolean;
 }
 
 /**
@@ -80,12 +89,21 @@ export interface ConfiguracionInterfazMA2 {
   readonly autoEjecutarVoz: boolean;
 }
 
+export interface AccesoRapidoMA2 {
+  readonly id: string;
+  readonly nombre: string;
+  readonly alias: readonly string[];
+  readonly executor: number;
+  readonly accion: 'toggle' | 'on' | 'off' | 'go';
+}
+
 export interface ConfiguracionSistemaMA2 {
   readonly conexion: ConfiguracionConexionTelnet;
   readonly executorPorDefecto: number;
   readonly grupos: readonly ConfiguracionGrupoMA2[];
   readonly colores: readonly ConfiguracionColorMA2[];
   readonly interfaz: ConfiguracionInterfazMA2;
+  readonly accesosRapidos?: readonly AccesoRapidoMA2[];
 }
 
 export interface RespuestaGuardarConfigIPC {
@@ -119,6 +137,7 @@ export interface ApiPuenteMA2 {
   readonly transcribirAudio: (
     muestrasPCM16k: Float32Array
   ) => Promise<ResultadoTranscripcionVoz>;
+  readonly reconectarConsola: () => Promise<EstadoConexionMA2>;
 }
 
 declare global {

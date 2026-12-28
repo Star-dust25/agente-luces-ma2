@@ -78,6 +78,12 @@ const CONFIGURACION_POR_DEFECTO_UI: ConfiguracionSistemaMA2 = {
     tema: 'cabina',
     autoEjecutarVoz: false,
   },
+  accesosRapidos: [
+    { id: 'luz-sala', nombre: 'Luz de sala', alias: ['luz de sala'], executor: 15, accion: 'toggle' },
+    { id: 'trabajo', nombre: 'Trabajo', alias: ['trabajo', 'luces de trabajo'], executor: 14, accion: 'toggle' },
+    { id: 'aplausos', nombre: 'Aplausos', alias: ['aplausos'], executor: 101, accion: 'toggle' },
+    { id: 'oscuro', nombre: 'Oscuro', alias: ['oscuro'], executor: 102, accion: 'go' },
+  ],
 };
 
 const EJEMPLOS_RAPIDOS = [
@@ -214,6 +220,9 @@ export default function App() {
   const [configuracion, setConfiguracion] = useState<ConfiguracionSistemaMA2>(
     CONFIGURACION_POR_DEFECTO_UI
   );
+  const [executorActivo, setExecutorActivo] = useState<number>(
+    CONFIGURACION_POR_DEFECTO_UI.executorPorDefecto
+  );
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState<boolean>(false);
   const [confirmandoLiberar, setConfirmandoLiberar] = useState<boolean>(false);
   const [estadoEscena, setEstadoEscena] = useState<EstadoEscenaCabina>({
@@ -344,6 +353,7 @@ export default function App() {
 
   const aplicarConfiguracionEnMemoria = useCallback((config: ConfiguracionSistemaMA2) => {
     setConfiguracion(config);
+    setExecutorActivo((actual) => (actual >= 1 && actual <= 210 ? actual : config.executorPorDefecto));
     TraductorLuces.configurarCatalogoDinamico({
       grupos: config.grupos,
       colores: config.colores,
@@ -1185,7 +1195,7 @@ export default function App() {
 
   const ejecutarAccionCue = useCallback(
     async (accionCue: 'siguiente' | 'anterior' | 'ir_cue' | 'detener') => {
-      const execStr = String(configuracion.executorPorDefecto);
+      const execStr = String(executorActivo);
       const valorCue = accionCue === 'ir_cue' ? cueNumeroInput.trim() : '';
 
       const payload: ComandoLuces = {
@@ -1208,7 +1218,38 @@ export default function App() {
         registrarDeshacer: false,
       });
     },
-    [configuracion.executorPorDefecto, cueNumeroInput, despacharLoteComandos]
+    [executorActivo, cueNumeroInput, despacharLoteComandos]
+  );
+
+  const ejecutarAccesoRapido = useCallback(
+    async (acceso: NonNullable<ConfiguracionSistemaMA2['accesosRapidos']>[number]) => {
+      const executor = String(acceso.executor);
+      await despacharLoteComandos(
+        [{ accion: acceso.accion, grupo: executor, valor: '', tipo: 'executor', executor }],
+        `${acceso.nombre} · Exec ${executor}`,
+        { textoOriginal: acceso.nombre, registrarDeshacer: false }
+      );
+    },
+    [despacharLoteComandos]
+  );
+
+  const guardarEscena = useCallback(
+    async (liberar: boolean) => {
+      await despacharLoteComandos(
+        [{
+          accion: 'guardar',
+          grupo: String(executorActivo),
+          valor: '',
+          tipo: 'cue',
+          executor: String(executorActivo),
+          cue: cueNumeroInput.trim() || undefined,
+          liberarTrasGuardar: liberar,
+        }],
+        `Guardar escena${cueNumeroInput.trim() ? ` ${cueNumeroInput.trim()}` : ''} (Exec ${executorActivo})`,
+        { textoOriginal: 'Guardar escena', registrarDeshacer: false }
+      );
+    },
+    [cueNumeroInput, executorActivo, despacharLoteComandos]
   );
 
   const ejecutarDeshacer = useCallback(async () => {
@@ -1390,7 +1431,11 @@ export default function App() {
         confirmandoBlackout={confirmandoBlackout}
         atajosRef={atajosRef}
         alAlternarAtajos={setAtajosAbiertos}
-        alReconectar={() => void sincronizar(true)}
+        alReconectar={() => {
+          if (window.api !== undefined) {
+            void window.api.reconectarConsola();
+          }
+        }}
         alAbrirAjustes={() => setModalAjustesAbierto(true)}
         alAccionarBlackout={manejarBlackout}
       />
@@ -1454,7 +1499,11 @@ export default function App() {
         </main>
 
         <ColumnaDerechaConsola
-          executorPorDefecto={configuracion.executorPorDefecto}
+          executorPorDefecto={executorActivo}
+          alCambiarExecutor={(valor) => setExecutorActivo(valor)}
+          accesosRapidos={configuracion.accesosRapidos ?? []}
+          alEjecutarAccesoRapido={(acceso) => void ejecutarAccesoRapido(acceso)}
+          alGuardarEscena={(liberar) => void guardarEscena(liberar)}
           cueNumeroInput={cueNumeroInput}
           estadoEscena={estadoEscena}
           logs={logs}

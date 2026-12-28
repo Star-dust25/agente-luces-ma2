@@ -10,6 +10,7 @@ import { IConstructorComandosMA2 } from '../servicios/ConstructorComandosMA2';
  */
 export interface IClienteTelnetMA2 {
   conectar(): void;
+  forzarReconexion(): void;
   desconectar(): void;
   enviarComando(comandoRaw: string): Promise<boolean>;
   actualizarConfiguracionConexion(nuevaConfig: Partial<ConfiguracionTelnetMA2>): void;
@@ -107,6 +108,17 @@ export class ClienteTelnetMA2 implements IClienteTelnetMA2 {
       this.actualizarEstado('ERROR');
       this.programarReconexion();
     }
+  }
+
+  public forzarReconexion(): void {
+    this.cancelarTemporizadorReconexion();
+    this.cancelarTemporizadorAutenticacion();
+    this.intentosReconexion = 0;
+    this.cierreIntencional = false;
+    this.loginEnviado = false;
+    this.limpiarSocketActual();
+    this.actualizarEstado('DESCONECTADO');
+    this.conectar();
   }
 
   /**

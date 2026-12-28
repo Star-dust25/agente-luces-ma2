@@ -129,6 +129,12 @@ export const CONFIGURACION_SISTEMA_POR_DEFECTO: ConfiguracionSistemaMA2 = {
     tema: 'cabina',
     autoEjecutarVoz: false,
   },
+  accesosRapidos: [
+    { id: 'luz-sala', nombre: 'Luz de sala', alias: ['luz de sala'], executor: 15, accion: 'toggle' },
+    { id: 'trabajo', nombre: 'Trabajo', alias: ['trabajo', 'luces de trabajo'], executor: 14, accion: 'toggle' },
+    { id: 'aplausos', nombre: 'Aplausos', alias: ['aplausos'], executor: 101, accion: 'toggle' },
+    { id: 'oscuro', nombre: 'Oscuro', alias: ['oscuro'], executor: 102, accion: 'go' },
+  ],
 };
 
 /**
