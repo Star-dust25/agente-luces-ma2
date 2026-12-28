@@ -85,6 +85,11 @@ const CONFIGURACION_POR_DEFECTO_UI: ConfiguracionSistemaMA2 = {
     { id: 'aplausos', nombre: 'Aplausos', alias: ['aplausos'], executor: 101, accion: 'toggle' },
     { id: 'oscuro', nombre: 'Oscuro', alias: ['oscuro'], executor: 102, accion: 'go' },
   ],
+  voz: {
+    perfil: 'cabina_silenciosa',
+    ganancia: 1.8,
+    dispositivoId: null,
+  },
 };
 
 const EJEMPLOS_RAPIDOS = [
@@ -286,6 +291,7 @@ export default function App() {
   const [indiceHistorial, setIndiceHistorial] = useState<number>(-1);
   const [borradorTemporal, setBorradorTemporal] = useState<string>('');
   const [sugerenciasOcultas, setSugerenciasOcultas] = useState<boolean>(false);
+  const [indiceSugerencia, setIndiceSugerencia] = useState<number>(0);
 
   const [estadoVoz, setEstadoVoz] = useState<EstadoVozCabina>('inactivo');
   const [nivelVoz, setNivelVoz] = useState<number>(0);
@@ -354,6 +360,10 @@ export default function App() {
     }
     return TraductorLuces.generarSugerencias(orden, 3);
   }, [orden, sugerenciasOcultas, configuracion]);
+  const correccionesActivas = useMemo<readonly { texto: string; vistaPrevia: string }[]>(() => {
+    if (sugerenciasOcultas || interpretacion === null || interpretacion.exito || orden.trim().length < 3) return [];
+    return TraductorLuces.generarCorrecciones(orden, 3);
+  }, [orden, interpretacion, sugerenciasOcultas]);
 
   const resumenSeleccion = useMemo(
     () => formatearResumenSeleccion(gruposSeleccionados, catalogoGruposActual),
@@ -913,7 +923,14 @@ export default function App() {
       setNivelVoz(0);
       setProgresoVoz(null);
       setErrorVozReciente(null);
-      await grabadoraRef.current.iniciar((nivel) => setNivelVoz(nivel));
+      await grabadoraRef.current.iniciar(
+        (nivel) => setNivelVoz(nivel),
+        {
+          dispositivoId: configuracion.voz?.dispositivoId,
+          ganancia: configuracion.voz?.ganancia,
+          perfil: configuracion.voz?.perfil,
+        }
+      );
       setEstadoVoz('escuchando');
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -1462,9 +1479,18 @@ export default function App() {
       return;
     }
 
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && sugerenciasActivas.length > 0) {
+      e.preventDefault();
+      setIndiceSugerencia((actual) => {
+        if (e.key === 'ArrowDown') return (actual + 1) % sugerenciasActivas.length;
+        return (actual - 1 + sugerenciasActivas.length) % sugerenciasActivas.length;
+      });
+      return;
+    }
+
     if (e.key === 'Tab' && sugerenciasActivas.length > 0) {
       e.preventDefault();
-      aplicarSugerencia(sugerenciasActivas[0]);
+      aplicarSugerencia(sugerenciasActivas[indiceSugerencia] ?? sugerenciasActivas[0]);
       return;
     }
 
@@ -1602,6 +1628,8 @@ export default function App() {
             enviandoTexto={enviandoTexto}
             interpretacion={interpretacion}
             sugerenciasActivas={sugerenciasActivas}
+            indiceSugerenciaSeleccionada={indiceSugerencia}
+            correccionesActivas={correccionesActivas}
             ejemplosRapidos={EJEMPLOS_RAPIDOS}
             estadoVoz={estadoVoz}
             nivelVoz={nivelVoz}

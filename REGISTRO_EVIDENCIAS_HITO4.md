@@ -111,6 +111,13 @@ El usuario autorizo el 2026-11-22 retirar solo el encoder y conservarlo como res
 
 ## Actualización de controles — 28-12-2026
 
+### Empaquetado actualizado
+
+- Artefacto: `release/ClauCode-Lights-1.0.0-x64.exe`
+- Tamaño exacto: 173846354 bytes (165.79 MiB).
+- SHA-256: `6CA37BA70C2120B8D698944C0E5569BA0FB8E13239699BBE8D96EC4102867687`.
+- Resultado: `npm run dist:win` completado; el artefacto no contiene firma de código.
+
 Se retiró el control visual Fade (s) de ESCENAS. Los comandos de transporte no sobrescriben el Fade nativo de los cues. Los steppers reemplazan entradas planas de Executor/Cue y los Accesos Rápidos se separan bajo el bloque de reproducción. Para Executors 1-90, on/off de Accesos se traduce a `Executor N At 100/0`; los Executors 91-210 conservan Toggle/On/Off/Go.
 La fila Cue/Guardar se dividió en filas independientes; las acciones no se superponen ni se recortan y el checkbox permanece compacto. La fila Executor permite ajuste flexible y wrap en anchos estrechos.
 - Resultado de la descarga nueva: PENDIENTE hasta que el usuario vuelva a abrir Electron con internet y ejecute una transcripcion inocua.

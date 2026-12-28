@@ -89,6 +89,14 @@ export interface ConfiguracionInterfazMA2 {
   readonly autoEjecutarVoz: boolean;
 }
 
+export type PerfilSensibilidadVoz = 'cabina_silenciosa' | 'normal' | 'ambiente_ruidoso';
+
+export interface ConfiguracionAudioVoz {
+  readonly perfil: PerfilSensibilidadVoz;
+  readonly ganancia: number;
+  readonly dispositivoId: string | null;
+}
+
 export interface AccesoRapidoMA2 {
   readonly id: string;
   readonly nombre: string;
@@ -104,6 +112,7 @@ export interface ConfiguracionSistemaMA2 {
   readonly colores: readonly ConfiguracionColorMA2[];
   readonly interfaz: ConfiguracionInterfazMA2;
   readonly accesosRapidos?: readonly AccesoRapidoMA2[];
+  readonly voz?: ConfiguracionAudioVoz;
 }
 
 export interface RespuestaGuardarConfigIPC {

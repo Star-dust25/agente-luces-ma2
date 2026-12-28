@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   AccesoRapidoMA2,
   ConfiguracionColorMA2,
   ConfiguracionGrupoMA2,
   ConfiguracionSistemaMA2,
+  PerfilSensibilidadVoz,
   TemaInterfaz,
 } from '../tipos/ipc';
 
@@ -14,7 +15,7 @@ interface PropiedadesModalAjustes {
   readonly alGuardar: (nuevaConfig: ConfiguracionSistemaMA2) => Promise<void>;
 }
 
-type PestanaAjustes = 'conexion' | 'grupos' | 'colores' | 'accesos';
+type PestanaAjustes = 'conexion' | 'voz' | 'grupos' | 'colores' | 'accesos';
 
 interface GrupoEditable {
   readonly id: string;
@@ -71,6 +72,18 @@ export function ModalAjustes({
   const [autoEjecutarVoz, setAutoEjecutarVoz] = useState<boolean>(
     configuracionActual.interfaz.autoEjecutarVoz
   );
+  const [perfilVoz, setPerfilVoz] = useState<PerfilSensibilidadVoz>(configuracionActual.voz?.perfil ?? 'cabina_silenciosa');
+  const [gananciaVoz, setGananciaVoz] = useState<string>(String(configuracionActual.voz?.ganancia ?? 1.8));
+  const [dispositivoVoz, setDispositivoVoz] = useState<string>(configuracionActual.voz?.dispositivoId ?? '');
+  const [dispositivosVoz, setDispositivosVoz] = useState<readonly MediaDeviceInfo[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    void navigator.mediaDevices?.enumerateDevices().then((dispositivos) => {
+      if (activo) setDispositivosVoz(dispositivos.filter((dispositivo) => dispositivo.kind === 'audioinput'));
+    }).catch(() => undefined);
+    return () => { activo = false; };
+  }, []);
 
   const [gruposEditables, setGruposEditables] = useState<readonly GrupoEditable[]>(() =>
     configuracionActual.grupos.map((g) => ({
@@ -243,6 +256,11 @@ export function ModalAjustes({
         autoEjecutarVoz,
       },
       ...(accesosFinales.length > 0 ? { accesosRapidos: accesosFinales } : {}),
+      voz: {
+        perfil: perfilVoz,
+        ganancia: Math.max(0.25, Math.min(4, Number(gananciaVoz) || 1)),
+        dispositivoId: dispositivoVoz || null,
+      },
     });
   };
 
@@ -280,6 +298,15 @@ export function ModalAjustes({
             onClick={() => setPestana('conexion')}
           >
             Conexión & Cabina
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pestana === 'voz'}
+            className={`pestana-btn${pestana === 'voz' ? ' activa' : ''}`}
+            onClick={() => setPestana('voz')}
+          >
+            Voz / Audio
           </button>
           <button
             type="button"
@@ -392,6 +419,34 @@ export function ModalAjustes({
                 <span>
                   Auto-ejecutar comandos dictados por voz (por seguridad en vivo se recomienda desactivado)
                 </span>
+              </label>
+            </div>
+          )}
+
+          {pestana === 'voz' && (
+            <div className="form-grid">
+              <label className="campo-form campo-ancho">
+                <span>Dispositivo de micrófono</span>
+                <select value={dispositivoVoz} onChange={(evento) => setDispositivoVoz(evento.target.value)}>
+                  <option value="">Predeterminado del sistema</option>
+                  {dispositivosVoz.map((dispositivo, indice) => (
+                    <option key={dispositivo.deviceId || indice} value={dispositivo.deviceId}>
+                      {dispositivo.label || `Micrófono ${indice + 1}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="campo-form campo-ancho">
+                <span>Perfil de sensibilidad</span>
+                <select value={perfilVoz} onChange={(evento) => setPerfilVoz(evento.target.value as PerfilSensibilidadVoz)}>
+                  <option value="cabina_silenciosa">Cabina silenciosa (Voz baja)</option>
+                  <option value="normal">Normal</option>
+                  <option value="ambiente_ruidoso">Ambiente ruidoso</option>
+                </select>
+              </label>
+              <label className="campo-form campo-ancho">
+                <span>Ganancia manual ({gananciaVoz}×)</span>
+                <input type="range" min="0.25" max="4" step="0.05" value={gananciaVoz} onChange={(evento) => setGananciaVoz(evento.target.value)} />
               </label>
             </div>
           )}

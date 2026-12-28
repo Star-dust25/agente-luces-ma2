@@ -113,6 +113,11 @@
     "tema": "cabina",
     "autoEjecutarVoz": false
   },
+  "voz": {
+    "perfil": "cabina_silenciosa",
+    "ganancia": 1.8,
+    "dispositivoId": null
+  },
   "accesosRapidos": [
     {"id":"luz-sala","nombre":"Luz de sala","alias":["luz de sala","salon"],"executor":15,"accion":"toggle"},
     {"id":"trabajo","nombre":"Trabajo","alias":["trabajo","luces de trabajo"],"executor":14,"accion":"toggle"},

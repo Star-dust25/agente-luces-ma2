@@ -13,6 +13,7 @@ interface PropiedadesManualCabina {
 export function ManualCabina({ abierto, configuracion, alCerrar, alProbar }: PropiedadesManualCabina) {
   const [pestana, setPestana] = useState<'comandos' | 'atajos' | 'voz'>('comandos');
   const [busqueda, setBusqueda] = useState('');
+  const [estadoPdf, setEstadoPdf] = useState<string>('Listo para exportar');
   const entradasFiltradas = useMemo(() => {
     const consulta = busqueda.trim().toLowerCase();
     if (!consulta) return ENTRADAS_MANUAL;
@@ -24,13 +25,25 @@ export function ManualCabina({ abierto, configuracion, alCerrar, alProbar }: Pro
   if (!abierto) return null;
 
   const descargarPdf = () => {
+    setEstadoPdf('Preparando PDF...');
     const html = generarHtmlManual(configuracion);
     if (window.api?.exportarManualPdf !== undefined) {
-      void window.api.exportarManualPdf(html).then((resultado) => {
-        if (resultado.exito) window.alert(resultado.mensaje);
-      });
+      void window.api.exportarManualPdf(html).then(
+        (resultado) => setEstadoPdf(resultado.mensaje),
+        () => setEstadoPdf('No se pudo iniciar la exportación PDF.')
+      );
     } else {
-      window.print();
+      const ventana = window.open('', '_blank', 'noopener,noreferrer');
+      if (ventana === null) {
+        setEstadoPdf('El navegador bloqueó la ventana de impresión.');
+        return;
+      }
+      ventana.document.open();
+      ventana.document.write(html);
+      ventana.document.close();
+      ventana.focus();
+      ventana.print();
+      setEstadoPdf('Abierta la impresión del navegador.');
     }
   };
 
@@ -45,7 +58,10 @@ export function ManualCabina({ abierto, configuracion, alCerrar, alProbar }: Pro
             <h2>Manual de Cabina</h2>
           </div>
           <div className="manual-cabecera-acciones">
-            <button type="button" className="btn-secundario" onClick={descargarPdf}>Descargar Manual (PDF)</button>
+            <div className="manual-exportacion">
+              <button type="button" className="btn-secundario manual-descarga" onClick={descargarPdf}>Descargar Manual (PDF)</button>
+              <small role="status">{estadoPdf}</small>
+            </div>
             <button type="button" className="boton-cerrar-manual" onClick={alCerrar} aria-label="Cerrar manual"><X /></button>
           </div>
         </header>

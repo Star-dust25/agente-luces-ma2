@@ -64,6 +64,27 @@ export function calcularNivelVisualVoz(muestras: Float32Array): number {
   return Math.min(100, Math.round(rms * 420));
 }
 
+function acondicionarBloqueVoz(muestras: Float32Array): Float32Array {
+  if (muestras.length === 0) return muestras;
+  let suma = 0;
+  let pico = 0;
+  for (const muestra of muestras) {
+    suma += muestra * muestra;
+    pico = Math.max(pico, Math.abs(muestra));
+  }
+  const rms = Math.sqrt(suma / muestras.length);
+  const objetivoRms = 0.2;
+  const factor = rms > 0.0001 ? Math.min(6, objetivoRms / rms) : 1;
+  const salida = new Float32Array(muestras.length);
+  for (let i = 0; i < muestras.length; i += 1) {
+    const normalizada = muestras[i] * factor;
+    const limitada = Math.tanh(normalizada * 1.15) / Math.tanh(1.15);
+    salida[i] = Math.max(-0.92, Math.min(0.92, limitada));
+  }
+  void pico;
+  return salida;
+}
+
 function traducirErrorMicrofono(error: unknown): string {
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
@@ -102,7 +123,10 @@ export class GrabadoraVozCabina {
   /**
    * Solicita acceso al micrófono e inicia la captura de audio con medidor de nivel en vivo.
    */
-  public async iniciar(alCambiarNivel: (nivel: number) => void): Promise<void> {
+  public async iniciar(
+    alCambiarNivel: (nivel: number) => void,
+    opciones: { dispositivoId?: string | null; ganancia?: number; perfil?: 'cabina_silenciosa' | 'normal' | 'ambiente_ruidoso' } = {}
+  ): Promise<void> {
     if (this.grabando) {
       return;
     }
@@ -116,12 +140,15 @@ export class GrabadoraVozCabina {
     }
 
     try {
+      const perfil = opciones.perfil ?? 'cabina_silenciosa';
+      const gananciaManual = Math.max(0.25, Math.min(4, opciones.ganancia ?? (perfil === 'cabina_silenciosa' ? 1.8 : perfil === 'normal' ? 1 : 0.7)));
       const flujo = await navigator.mediaDevices.getUserMedia({
         audio: {
+          ...(opciones.dispositivoId ? { deviceId: { exact: opciones.dispositivoId } } : {}),
           channelCount: 1,
           echoCancellation: true,
           noiseSuppression: true,
-          autoGainControl: true,
+          autoGainControl: perfil !== 'cabina_silenciosa',
         },
       });
 
@@ -131,6 +158,18 @@ export class GrabadoraVozCabina {
       }
 
       const fuente = contexto.createMediaStreamSource(flujo);
+      const pasaAltos = contexto.createBiquadFilter();
+      pasaAltos.type = 'highpass';
+      pasaAltos.frequency.value = 85;
+      pasaAltos.Q.value = 0.707;
+      const ganancia = contexto.createGain();
+      ganancia.gain.value = gananciaManual;
+      const compresor = contexto.createDynamicsCompressor();
+      compresor.threshold.value = -24;
+      compresor.knee.value = 20;
+      compresor.ratio.value = 3;
+      compresor.attack.value = 0.003;
+      compresor.release.value = 0.25;
       const procesador = contexto.createScriptProcessor(4096, 1, 1);
       const gananciaCero = contexto.createGain();
       gananciaCero.gain.value = 0;
@@ -141,11 +180,15 @@ export class GrabadoraVozCabina {
           return;
         }
         const canal = eventoAudio.inputBuffer.getChannelData(0);
-        this.bloquesCapturados.push(new Float32Array(canal));
-        alCambiarNivel(calcularNivelVisualVoz(canal));
+        const acondicionadas = acondicionarBloqueVoz(canal);
+        this.bloquesCapturados.push(acondicionadas);
+        alCambiarNivel(calcularNivelVisualVoz(acondicionadas));
       };
 
-      fuente.connect(procesador);
+      fuente.connect(pasaAltos);
+      pasaAltos.connect(ganancia);
+      ganancia.connect(compresor);
+      compresor.connect(procesador);
       procesador.connect(gananciaCero);
       gananciaCero.connect(contexto.destination);
 

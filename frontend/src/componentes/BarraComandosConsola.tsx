@@ -9,6 +9,8 @@ interface PropiedadesBarraComandos {
   readonly enviandoTexto: boolean;
   readonly interpretacion: ResultadoInterpretacion | null;
   readonly sugerenciasActivas: readonly string[];
+  readonly indiceSugerenciaSeleccionada: number;
+  readonly correccionesActivas: readonly { texto: string; vistaPrevia: string }[];
   readonly ejemplosRapidos: readonly string[];
   readonly estadoVoz: EstadoVozCabina;
   readonly nivelVoz: number;
@@ -39,6 +41,8 @@ export function BarraComandosConsola({
   enviandoTexto,
   interpretacion,
   sugerenciasActivas,
+  indiceSugerenciaSeleccionada,
+  correccionesActivas,
   ejemplosRapidos,
   estadoVoz,
   nivelVoz,
@@ -184,19 +188,38 @@ export function BarraComandosConsola({
             </div>
 
             {sugerenciasActivas.length > 0 && (
-              <button
-                type="button"
-                className="sugerencia-autocompletar"
-                onClick={() => alAplicarSugerencia(sugerenciasActivas[0])}
-                title="Autocompletar con Tab"
-              >
-                <kbd className="kbd-inline">Tab</kbd>
-                <span>{sugerenciasActivas[0]}</span>
-              </button>
+              <div className="lista-autocompletar">
+                {sugerenciasActivas.map((sugerencia, indice) => (
+                  <button
+                    type="button"
+                    key={sugerencia}
+                    className={`sugerencia-autocompletar${indice === indiceSugerenciaSeleccionada ? ' seleccionada' : ''}`}
+                    onClick={() => alAplicarSugerencia(sugerencia)}
+                    title="Autocompletar"
+                  >
+                    {indice === indiceSugerenciaSeleccionada && <kbd className="kbd-inline">Tab</kbd>}
+                    <span>{sugerencia}</span>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}
       </div>
+      {tieneTexto && correccionesActivas.length > 0 && (
+        <div className="recuadro-quisiste-decir" role="status">
+          <strong>¿Quisiste decir...?</strong>
+          <span>La orden no coincidió exactamente.</span>
+          <div className="chips-correccion">
+            {correccionesActivas.map((correccion) => (
+              <button type="button" key={correccion.texto} onClick={() => alAplicarSugerencia(correccion.texto)}>
+                <span>{correccion.texto}</span>
+                <code>{correccion.vistaPrevia}</code>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

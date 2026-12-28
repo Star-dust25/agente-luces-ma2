@@ -129,6 +129,11 @@ export const CONFIGURACION_SISTEMA_POR_DEFECTO: ConfiguracionSistemaMA2 = {
     tema: 'cabina',
     autoEjecutarVoz: false,
   },
+  voz: {
+    perfil: 'cabina_silenciosa',
+    ganancia: 1.8,
+    dispositivoId: null,
+  },
   accesosRapidos: [
     { id: 'luz-sala', nombre: 'Luz de sala', alias: ['luz de sala'], executor: 15, accion: 'toggle' },
     { id: 'trabajo', nombre: 'Trabajo', alias: ['trabajo', 'luces de trabajo'], executor: 14, accion: 'toggle' },
@@ -277,6 +282,7 @@ export class GestorConfiguracion implements IGestorConfiguracion {
         tema: config.interfaz.tema,
         autoEjecutarVoz: config.interfaz.autoEjecutarVoz,
       },
+      voz: config.voz,
       accesosRapidos: this.normalizarAccesosRapidos(config.accesosRapidos),
     };
   }

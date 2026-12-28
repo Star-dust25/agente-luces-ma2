@@ -119,6 +119,14 @@ export interface ConfiguracionInterfazMA2 {
   readonly autoEjecutarVoz: boolean;
 }
 
+export type PerfilSensibilidadVoz = 'cabina_silenciosa' | 'normal' | 'ambiente_ruidoso';
+
+export interface ConfiguracionAudioVoz {
+  readonly perfil: PerfilSensibilidadVoz;
+  readonly ganancia: number;
+  readonly dispositivoId: string | null;
+}
+
 export interface AccesoRapidoMA2 {
   readonly id: string;
   readonly nombre: string;
@@ -137,6 +145,7 @@ export interface ConfiguracionSistemaMA2 {
   readonly colores: readonly ConfiguracionColorMA2[];
   readonly interfaz: ConfiguracionInterfazMA2;
   readonly accesosRapidos?: readonly AccesoRapidoMA2[];
+  readonly voz?: ConfiguracionAudioVoz;
 }
 
 /**
@@ -468,6 +477,7 @@ export function esConfiguracionSistemaValida(valor: unknown): valor is Configura
   const colores = valor['colores'];
   const interfaz = valor['interfaz'];
   const accesosRapidos = valor['accesosRapidos'];
+  const voz = valor['voz'];
 
   if (!esObjetoNoNulo(conexion) || !esObjetoNoNulo(interfaz)) {
     return false;
@@ -506,6 +516,17 @@ export function esConfiguracionSistemaValida(valor: unknown): valor is Configura
       accesosRapidos.length >= 1 &&
       accesosRapidos.length <= 4 &&
       accesosRapidos.every(esAccesoRapidoConfigValido));
+  const vozValida =
+    voz === undefined ||
+    (esObjetoNoNulo(voz) &&
+      (voz['perfil'] === 'cabina_silenciosa' ||
+        voz['perfil'] === 'normal' ||
+        voz['perfil'] === 'ambiente_ruidoso') &&
+      typeof voz['ganancia'] === 'number' &&
+      Number.isFinite(voz['ganancia']) &&
+      voz['ganancia'] >= 0.25 &&
+      voz['ganancia'] <= 4 &&
+      (voz['dispositivoId'] === null || typeof voz['dispositivoId'] === 'string'));
 
   return (
     conexionValida &&
@@ -513,6 +534,7 @@ export function esConfiguracionSistemaValida(valor: unknown): valor is Configura
     gruposValidos &&
     coloresValidos &&
     interfazValida &&
-    accesosValidos
+    accesosValidos &&
+    vozValida
   );
 }

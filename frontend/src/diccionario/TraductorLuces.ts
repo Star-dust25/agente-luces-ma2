@@ -437,6 +437,52 @@ export class TraductorLuces {
     return dinamicas.slice(0, limite);
   }
 
+  public static generarCorrecciones(texto: string, limite = 3): readonly { texto: string; vistaPrevia: string }[] {
+    const consulta = TraductorLuces.normalizarTexto(texto);
+    if (consulta.length < 3) return [];
+    const candidatos = [
+      ...TraductorLuces.gruposActivos.flatMap((grupo) => [
+        `${grupo.nombre} al 50%`,
+        `${grupo.nombre} al 100%`,
+        `Apagar ${grupo.nombre}`,
+      ]),
+      ...TraductorLuces.coloresActivos.map((color) => `${TraductorLuces.gruposActivos[0]?.nombre ?? 'Frontales'} en ${color.nombre}`),
+      ...TraductorLuces.accesosRapidosActivos.map((acceso) => `Activar ${acceso.nombre}`),
+      'Siguiente escena',
+      'Escena anterior',
+      'Ir a escena 1',
+      'Detener escenas',
+      'Guardar escena 1',
+    ];
+    const distancia = (a: string, b: string): number => {
+      const matriz = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+      for (let i = 0; i <= a.length; i += 1) matriz[i][0] = i;
+      for (let j = 0; j <= b.length; j += 1) matriz[0][j] = j;
+      for (let i = 1; i <= a.length; i += 1) {
+        for (let j = 1; j <= b.length; j += 1) {
+          const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+          matriz[i][j] = Math.min(matriz[i - 1][j] + 1, matriz[i][j - 1] + 1, matriz[i - 1][j - 1] + costo);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            matriz[i][j] = Math.min(matriz[i][j], matriz[i - 2][j - 2] + costo);
+          }
+        }
+      }
+      return matriz[a.length][b.length];
+    };
+    return candidatos
+      .map((candidato) => {
+        const normalizado = TraductorLuces.normalizarTexto(candidato);
+        const d = distancia(consulta, normalizado);
+        const ratio = d / Math.max(consulta.length, normalizado.length, 1);
+        const resultado = TraductorLuces.interpretarOrden(candidato);
+        return { candidato, ratio, vista: resultado.sintaxisListaMA2.join(' / ') || resultado.sintaxisMA2 || '' };
+      })
+      .filter((item) => item.ratio <= 0.72 && item.vista.length > 0)
+      .sort((a, b) => a.ratio - b.ratio)
+      .slice(0, limite)
+      .map((item) => ({ texto: item.candidato, vistaPrevia: item.vista }));
+  }
+
   /**
    * Interpreta una instrucción simple o compuesta en lenguaje natural y devuelve
    * la lista ordenada de comandos estructurados junto con su vista previa en sintaxis GrandMA2.
